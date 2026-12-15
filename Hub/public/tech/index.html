@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tech · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--good); }
+  .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  .card.flush { padding: 0; }
+  .card.flush h2 { padding: 14px 14px 4px; font-size: 18px; }
+  .groups { display: grid; gap: 14px; margin-top: 14px; }
+  @media (min-width: 760px) { .groups { grid-template-columns: 1fr 1fr; } }
+  .ha { font-size: 11px; color: var(--faint); margin-left: 4px; }
+  .when { font-size: 12px; color: var(--faint); margin-top: 10px; }
+  .okline { color: var(--faint); font-size: 13px; padding: 0 14px 12px; }
+  details summary { cursor: pointer; padding: 0 14px; min-height: 44px; display: flex; align-items: center; color: var(--faint); font-size: 13px; }
+  .oncall { margin-top: 6px; } .oncall summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; }
+  .oncall-text { white-space: pre-wrap; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+  .oncall-mark { display: flex; gap: 8px; margin: 8px 0; }
+  .tw-ip { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; overflow-wrap: anywhere; } .tw-ip input { width: 20px; height: 20px; flex: none; }
+  .ov-card { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; margin-bottom: 14px; }
+  .ov-card[hidden] { display: none; }
+  .ov-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+  .ov-sub { font-size: 13px; color: var(--muted); }
+  .ov-go { font-weight: 600; white-space: nowrap; }
+  .ov-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--faint); }
+  .ov-card[data-state="working"] .ov-dot { background: var(--good); }
+  .ov-card[data-state="waiting"] .ov-dot, .ov-card[data-state="between"] .ov-dot { background: var(--warn); }
+  .ov-card[data-state="silent"] .ov-dot { background: var(--bad); }
+</style>
+</head>
+<body data-app="tech">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">The HQ PC</div>
+    <h1>Tech</h1>
+    <p class="lede">Is everything on the HQ PC OK? Services, scheduled jobs, backups, disks and dates coming up. Checked every 5 minutes.</p>
+    <p><a class="btn small" href="timeline/">Timeline: what changed before each problem</a> <a class="btn small" href="power/">Electric bill: what each service costs</a> <a class="btn small" href="overnight/">Overnight runner and queue</a></p>
+  </header>
+  <a class="card ov-card" id="overnight" href="overnight/" hidden><span class="ov-dot"></span><span class="ov-main"><b>Overnight runner</b><span class="ov-sub" id="ov-sub"></span></span><span class="ov-go">Open ›</span></a>
+  <div id="top" aria-live="polite"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  <div class="groups" id="groups"></div>
+  <p class="when" id="when"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ORDER = { bad: 0, warn: 1, ok: 2 };
+// OPS-15: memory and the last stderr line of a service, small and muted, only when the collector found them (page-only: never changes a status).
+const svcExtra = (i) => {
+  const bits = [];
+  if (Number.isFinite(i.mem_mb)) bits.push(`${i.mem_mb} MB`);
+  if (i.last_err) bits.push(`last stderr line${i.last_err_at ? " (" + new Date(i.last_err_at).toLocaleDateString([], { month: "short", day: "numeric" }) + ")" : ""}: ${i.last_err}`);
+  return bits.length ? `<span class="sub" style="opacity:.75;font-size:12px">${esc(bits.join(" · "))}</span>` : "";
+};
+// Tripwire (2026-12-12): after its learning week its row carries the proposed allow-list. Untick what you do not recognise, then approve:
+// from then on any other device that touches it buzzes your phone (once per device per day). Unticks survive the 60 s refresh.
+const TW_OFF = new Set();
+const twProposal = (i) => (!Array.isArray(i.tripwire_proposal) ? "" : `<div data-tw>${i.tripwire_proposal.length ? i.tripwire_proposal.map((p) => `<label class="tw-ip"><input type="checkbox" value="${esc(p.ip)}"${TW_OFF.has(p.ip) ? "" : " checked"}><span>${esc(p.ip)}${p.name ? ` (${esc(p.name)})` : ""} <span class="sub">${esc(p.count)} touch${p.count === 1 ? "" : "es"}, port ${esc(p.ports)}</span></span></label>`).join("") : '<span class="sub">Nothing touched it during the week.</span>'}<button type="button" class="btn small" data-tw-approve>Approve allow-list</button></div>`);
+// HB2-10: a one-sentence "What do I do?" under each amber / red row (tech-help.json: first entry whose `name` / `detail` pattern matches), and
+// "Hide 24 h" for a known row. Hiding is this browser only and page-only: the counts, the top-bar badge and the phone alerts are untouched.
+let HELP = [];
+const helpFor = (i) => { const h = HELP.find((x) => (!x.name || new RegExp(x.name, "i").test(i.name)) && (!x.detail || new RegExp(x.detail, "i").test(i.detail || "")) && (x.name || x.detail)); return h ? h.fix : ""; };
+const HIDE_KEY = "techHidden";
+const hiddenMap = () => { try { const m = JSON.parse(localStorage.getItem(HIDE_KEY) || "{}"), now = Date.now(); return Object.fromEntries(Object.entries(m).filter(([, t]) => t > now)); } catch { return {}; } };
+const hideRow = (name) => { try { const m = hiddenMap(); m[name] = Date.now() + 864e5; localStorage.setItem(HIDE_KEY, JSON.stringify(m)); } catch { /* not saved */ } load(); };
+const row = (i, sub) => { const fix = i.status !== "ok" ? helpFor(i) : ""; return `<li><div class="row"><span class="dot ${i.status}"></span><div class="main"><div class="title">${esc(i.name)}${i.ha ? '<span class="ha">HA alerts on this</span>' : ""}</div><span class="sub">${esc(sub ?? i.detail)}</span>${fix ? `<span class="sub"><b>What to do:</b> ${esc(fix)}</span>` : ""}${svcExtra(i)}${twProposal(i)}${i.status !== "ok" && i.key ? reportFor(i.key) : ""}${i.status !== "ok" && i.group ? `<button type="button" class="hide24" data-name="${esc(i.name)}" style="min-height:44px;background:none;border:0;color:var(--faint);text-align:left;cursor:pointer;padding:0">Hide for 24 hours</button>` : ""}</div></div></li>`; };
+// On-call engineer, trial (2026-12-12): an incident report written when a row has been red 15 minutes (at most 3 a night). Read-only, no fixes.
+let REPORTS = [];
+let DNS = null;
+// DNS per device (2026-12-13): the weekly card, from /_hub/dns (src/dnsdevices.js).
+const dnsCard = () => {
+  const d = DNS; if (!d) return "";
+  const who = (x) => esc(x.name || x.ip);
+  const chatty = d.chatty.length ? `<li><div class="row"><span class="dot ok"></span><div class="main"><div class="title">Chattiest this week: ${who(d.chatty[0])} <span class="sub">${d.chatty[0].lookups.toLocaleString()} lookups</span></div><span class="sub">mostly ${d.chatty[0].top.map((t) => esc(t.domain)).join(", ")}</span></div></div></li>` : "<li><div class='row'><div class='main'><span class='sub'>No lookups logged yet.</span></div></div></li>";
+  const dev = d.devices.map((x) => {
+    const state = x.never ? "not seen yet" : x.quiet ? `quiet for ${x.hours_quiet >= 48 ? Math.floor(x.hours_quiet / 24) + " days" : x.hours_quiet + " hours"}` : "talking";
+    const news = x.learning ? "still learning its normal domains" : x.new_domains.length ? `new this week: ${x.new_domains.map((n) => esc(n.domain)).join(", ")}` : "no new domains";
+    return `<li><div class="row"><span class="dot ${x.quiet ? "warn" : "ok"}"></span><div class="main"><div class="title">${esc(x.name)} <span class="sub">${esc(x.ip)} · ${state}</span></div><span class="sub">${x.week.toLocaleString()} lookups in 7 days · ${news}</span></div></div></li>`;
+  }).join("");
+  return `<section class="card flush" id="dns"><h2>DNS per device</h2><ul class="list">${chatty}${dev}</ul>
+    <p class="okline">${d.watched_broken ? "The watched-devices file is broken; showing the last good copy. " : ""}${d.fresh ? "" : "The nightly job has not reported for a day and a half. "}${d.devices.length ? "" : "No watched devices yet (data\dns-watched.json). "}${esc(d.note)} Counts since ${esc(d.since || "today")}.</p></section>`;
+};
+// The friction lab, step 1 (2026-12-13): how Family HQ is used, counts per person only (src/friction.js). The details stay with each person (/about-me/).
+let USE = null;
+const useCard = () => {
+  const u = USE; if (!u) return "";
+  const K = [["view", "pages"], ["form", "forms left"], ["search0", "empty searches"], ["deadtap", "dead taps"], ["slow", "slow loads"], ["error", "errors"]];
+  const rows = u.people.map((p) => `<li><div class="row"><span class="dot ok"></span><div class="main"><div class="title">${esc(p.name)} <span class="sub">${p.week.toLocaleString()} this week · ${p.total.toLocaleString()} in ${u.days} days</span></div><span class="sub">${K.map(([k, n]) => `${(p.kinds[k] || 0).toLocaleString()} ${n}`).join(" · ")} · ${Object.entries(p.devices).map(([d, n]) => `${esc(d)} ${n}`).join(", ")}</span></div></div></li>`).join("");
+  return `<section class="card flush" id="usage"><h2>How Family HQ is used</h2>${rows ? `<ul class="list">${rows}</ul>` : ""}<p class="okline">${rows ? "" : "Nothing recorded yet. "}Counts only (friction lab, step 1). Never what anyone types; each person sees their own on <a href="/about-me/">What Family HQ knows about me</a>. Kept ${u.days} days.</p></section>`;
+};
+const reportHtml = (r) => r.status === "done"
+  ? `<details class="oncall" data-report="${esc(r.id)}"><summary>Incident report (trial)${r.useful === true ? " · marked useful" : r.useful === false ? " · marked not useful" : ""}</summary><div class="oncall-text">${esc(r.text)}</div>
+     <div class="oncall-mark"><button type="button" class="btn small" data-useful="true" data-id="${esc(r.id)}" aria-pressed="${r.useful === true}">Useful</button> <button type="button" class="btn small" data-useful="false" data-id="${esc(r.id)}" aria-pressed="${r.useful === false}">Not useful</button></div></details>`
+  : r.status === "pending" ? `<span class="sub">Incident report being written…</span>` : `<span class="sub">Incident report didn't work: ${esc(r.error || "no answer")}</span>`;
+const reportFor = (key) => { const r = REPORTS.find((x) => x.key === key); return r ? reportHtml(r) : ""; };
+const dayTxt = (d) => d < 0 ? `${-d} days ago` : d === 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`;
+
+function group(g) {
+  const hid = hiddenMap();
+  const hidden = g.items.filter((i) => i.status !== "ok" && hid[i.name]);
+  const items = g.items.filter((i) => !hidden.includes(i)).map((i) => ({ ...i, group: true, key: `${g.name} / ${i.name}` })).sort((a, b) => ORDER[a.status] - ORDER[b.status]);
+  const notOk = items.filter((i) => i.status !== "ok"), ok = items.filter((i) => i.status === "ok");
+  return `<section class="card flush"><h2>${esc(g.name)}</h2>
+    ${notOk.length ? `<ul class="list">${notOk.map((i) => row(i)).join("")}</ul>` : ""}
+    ${hidden.length ? `<p class="okline">${hidden.length} hidden for 24 hours on this device: ${hidden.map((i) => esc(i.name)).join(", ")} <a href="#" data-unhide="${esc(hidden.map((i) => i.name).join("|"))}">Show again</a></p>` : ""}
+    ${ok.length ? (notOk.length || ok.length > 6
+      ? `<details><summary>${ok.length} OK${notOk.length ? "" : " · all good"}</summary><ul class="list">${ok.map((i) => row(i)).join("")}</ul></details>`
+      : `<ul class="list">${ok.map((i) => row(i)).join("")}</ul>`) : ""}
+  </section>`;
+}
+
+// The trial's list: every report of the last two weeks (a fixed problem's row is OK again, so its report would vanish from the rows).
+const recentReports = () => {
+  const list = REPORTS.filter((r) => Date.now() - Date.parse(r.at) < 14 * 864e5);
+  if (!list.length) return "";
+  const marked = list.filter((r) => r.useful !== null).length;
+  return `<section class="card flush" id="oncall"><h2>On-call reports</h2><p class="okline">Trial: a report is written when a row has been red for 15 minutes, at most 3 a night. Nothing is fixed. ${marked} of ${list.length} marked.</p><ul class="list">${list.map((r) => `<li><div class="row"><span class="dot bad"></span><div class="main"><div class="title">${esc(r.row)} <span class="sub">${esc(r.group)}</span></div><span class="sub">${esc(new Date(r.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }))}</span>${reportHtml(r)}</div></div></li>`).join("")}</ul></section>`;
+};
+async function load() {
+  try {
+    const use = fetch("/_hub/usage/counts", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const dns = fetch("/_hub/dns", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const reports = fetch("/_hub/oncall", { cache: "no-store" }).then((x) => (x.ok ? x.json() : { reports: [] })).catch(() => ({ reports: [] }));
+    const r = await fetch("/_hub/health", { cache: "no-store" });
+    const h = await r.json();
+    if (!r.ok) throw new Error(h.error || r.statusText);
+    const bad = h.groups.flatMap((g) => g.items.filter((i) => i.status === "bad").map((i) => `${i.name}: ${i.detail}`));
+    const next = h.expiries.find((e) => e.days >= 0);
+    document.getElementById("top").innerHTML = `
+      ${h.stale ? `<div class="banner bad">This snapshot is ${h.age_min} minutes old. The <b>HealthCheck</b> scheduled task may have stopped.</div>` :
+        bad.length ? `<div class="banner bad"><b>${bad.length} problem${bad.length > 1 ? "s" : ""}:</b> ${bad.map(esc).join(" · ")}</div>` :
+        `<div class="banner good"><b>Everything is OK.</b>${h.counts.warn ? ` ${h.counts.warn} warning${h.counts.warn > 1 ? "s" : ""} below.` : ""}</div>`}
+      <div class="tiles" style="margin-top:12px">
+        <div class="tile"><div class="v ${h.counts.bad ? "bad" : "good"}">${h.counts.bad}</div><div class="l">problems</div></div>
+        <div class="tile"><div class="v ${h.counts.warn ? "warn" : ""}">${h.counts.warn}</div><div class="l">warnings</div></div>
+        <div class="tile"><div class="v">${h.counts.ok}</div><div class="l">OK</div></div>
+      </div>`;
+    const exp = `<section class="card flush"><h2>Coming up</h2><ul class="list">${h.expiries.map((e) => row({ ...e, status: e.status }, `${e.date} · ${dayTxt(e.days)}${e.note ? ` · ${e.note}` : ""}`)).join("")}</ul>
+      <p class="okline">${h.alerts ? "Your phone gets a push 7 days before each date, and when a problem lasts 15 minutes." : "Phone alerts are not set up (no webhook id)."}</p></section>`;
+    const groups = [...h.groups].sort((a, b) => Math.min(...a.items.map((i) => ORDER[i.status])) - Math.min(...b.items.map((i) => ORDER[i.status])));
+    REPORTS = (await reports).reports || [];
+    DNS = await dns;
+    USE = await use;
+    const open = new Set([...document.querySelectorAll("details.oncall[open]")].map((d) => d.dataset.report));   // the 60 s refresh keeps a report you're reading open
+    document.getElementById("groups").innerHTML = exp + groups.map(group).join("") + dnsCard() + useCard() + recentReports();
+    for (const d of document.querySelectorAll("details.oncall")) if (open.has(d.dataset.report)) d.open = true;
+    // jump bar (2026-11-14): one tile per card; a red badge for problems, amber for warnings
+    const ICONS = { "Coming up": "📅", "Family apps": "🏠", "Media": "🎬", "Infrastructure": "🧱", "Scheduled jobs": "⏰", "Backups": "💾", "Updates": "🔄", "Machine": "🖥️", "Scheduled tasks": "🗓️", "Data freshness": "⏱️", "On-call reports": "📝", "DNS per device": "🌐", "How Family HQ is used": "👣" };
+    familyUI.jumpBar([...document.querySelectorAll("#groups > section")].map((el) => { const name = el.querySelector("h2").textContent; return { el, icon: ICONS[name] || "📦", label: name === "How Family HQ is used" ? "Usage" : name === "Data freshness" ? "Fresh" : name === "Scheduled jobs" ? "Jobs" : name === "Infrastructure" ? "Infra" : name === "Scheduled tasks" ? "Tasks" : name === "Family apps" ? "Apps" : name }; }));
+    document.getElementById("when").textContent = `Checked ${new Date(h.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}${next ? ` · next date: ${next.name}, ${dayTxt(next.days)}` : ""}.`;
+  } catch (e) {
+    familyUI.error(document.getElementById("top"), e, load, { title: "Couldn't load the health snapshot" });
+  }
+}
+document.addEventListener("change", (e) => { const c = e.target; if (c && c.closest && c.closest("[data-tw]")) { if (c.checked) TW_OFF.delete(c.value); else TW_OFF.add(c.value); } });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest(".hide24"); if (b) return hideRow(b.dataset.name);
+  const tw = e.target.closest && e.target.closest("[data-tw-approve]");
+  if (tw) {
+    const ips = [...tw.parentElement.querySelectorAll("input[type=checkbox]")].filter((c) => c.checked).map((c) => c.value);
+    tw.disabled = true;
+    fetch("/_hub/tripwire/allow", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ips }) })
+      .then((x) => x.json().then((j) => { if (!x.ok) throw new Error(j.error || "not saved"); familyUI.toast(`Tripwire armed, ${ips.length} allowed. The row updates within 5 minutes.`); }))
+      .catch((err) => { tw.disabled = false; familyUI.toast(`Couldn't approve: ${err.message}`, { tone: "bad" }); });
+    return;
+  }
+  const m = e.target.closest && e.target.closest("[data-useful]");
+  if (m) {
+    const r = REPORTS.find((x) => x.id === m.dataset.id); if (!r) return;
+    const want = m.dataset.useful === "true";
+    const useful = r.useful === want ? null : want;   // tapping the same answer again clears it
+    fetch(`/_hub/oncall/${encodeURIComponent(r.id)}/useful`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ useful }) })
+      .then((x) => { if (!x.ok) throw new Error("not saved"); familyUI.toast(useful === null ? "Cleared" : useful ? "Marked useful" : "Marked not useful"); load(); })
+      .catch(() => familyUI.toast("Couldn't save that", { tone: "bad" }));
+    return;
+  }
+  const u = e.target.closest && e.target.closest("[data-unhide]");
+  if (u) { e.preventDefault(); try { const m = hiddenMap(); for (const n of u.dataset.unhide.split("|")) delete m[n]; localStorage.setItem(HIDE_KEY, JSON.stringify(m)); } catch { /* ignore */ } load(); }
+});
+fetch("tech-help.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((j) => { HELP = Array.isArray(j) ? j : []; load(); });
+setInterval(load, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+// The Overnight card (2026-12-14): one line on the runner and what needs Alex; tap for /tech/overnight/.
+function loadOvernight() {
+  fetch("/_hub/overnight", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
+    const c = document.getElementById("overnight");
+    if (!d || !d.runner) { c.hidden = true; return; }
+    c.dataset.state = d.runner.state;
+    const fresh = (d.morning || []).filter((b) => !b.fyi && b.age != null && b.age >= 0 && b.age <= 2).length;
+    const bits = [d.runner.label];
+    if (d.runner.state === "working" && d.runner.item) bits.push(d.runner.item);
+    bits.push(`${d.counts.you + fresh} need you · ${d.counts.ready} ready · ${d.counts.wait} waiting`);
+    document.getElementById("ov-sub").textContent = bits.join(" · ");
+    c.hidden = false;
+  });
+}
+loadOvernight();
+setInterval(() => { if (!document.hidden) loadOvernight(); }, 60000);
+</script>
+</body>
+</html>

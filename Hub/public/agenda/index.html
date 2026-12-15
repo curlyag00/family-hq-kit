@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agenda · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .bar .grow { flex: 1; min-width: 120px; font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid var(--line, #2a3446); border-radius: 10px; overflow: hidden; }
+  .seg button { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent-dim, #1d4e43); font-weight: 600; }
+  .nav { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line, #2a3446); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .day { padding: 10px 14px; border-top: 1px solid var(--line, #2a3446); }
+  .day:first-child { border-top: 0; }
+  .day h2 { font-size: 14px; margin: 0 0 6px; display: flex; gap: 8px; align-items: baseline; }
+  .day.today h2 { color: var(--accent, #6ee0c0); }
+  .day .none { color: var(--faint, #8a94a6); font-size: 13px; }
+  .item { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; text-decoration: none; color: inherit; }
+  .item .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--faint, #8a94a6); transform: translateY(1px); }
+  .item .t { flex: 1; min-width: 0; }
+  .item .sub { color: var(--faint, #8a94a6); font-size: 12.5px; }
+  .item.bad .t { color: var(--bad, #ff6b76); }
+  .item.warn .dot { background: var(--warn, #f5c451); }
+  .item.bad .dot { background: var(--bad, #ff6b76); }
+  .item .app { font-size: 11px; color: var(--faint, #8a94a6); white-space: nowrap; }
+  .late { margin-top: 14px; }
+  .msg { font-size: 13px; color: var(--faint); min-height: 1.4em; margin-top: 10px; }
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Family HQ</div>
+    <h1>Agenda</h1>
+    <p class="lede">What is coming up, day by day: your calendars plus the dates from every app you can use. To-do, House, Vehicles and Trips look ahead a month or more; other apps show their usual week.</p>
+  </header>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View"><button type="button" id="vWeek" aria-pressed="true">Week</button><button type="button" id="vMonth" aria-pressed="false">Month</button></div>
+    <button type="button" class="nav" id="prev" aria-label="Earlier">‹</button>
+    <button type="button" class="nav" id="now">Today</button>
+    <button type="button" class="nav" id="next" aria-label="Later">›</button>
+    <span class="grow" id="range"></span>
+  </div>
+  <div class="card" id="body"><div class="skel" style="height:80px"></div></div>
+  <div id="late"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const parse = (s) => new Date(s + "T12:00:00");
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const mondayOf = (s) => { const d = parse(s); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return iso(d); };
+const dayName = (s) => parse(s).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+const at12 = (hhmm) => { if (!hhmm) return ""; const [h, m] = hhmm.split(":").map(Number); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? " am" : " pm"); };
+
+let mode = "week";       // "week" = Monday to Sunday, "month" = the calendar month
+let anchor = null;       // any date inside the view
+let today = null;
+
+function range() {
+  if (mode === "week") { const from = mondayOf(anchor); return { from, days: 7 }; }
+  const d = parse(anchor); const first = new Date(d.getFullYear(), d.getMonth(), 1), last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  return { from: iso(first), days: last.getDate() };
+}
+
+function item(i) {
+  const a = el("a", "item" + (i.tone === "bad" ? " bad" : i.tone === "warn" ? " warn" : ""));
+  a.href = i.link || "#";
+  if (i.external) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  const dot = el("span", "dot"); if (i.color && /^#[0-9a-f]{3,8}$/i.test(i.color)) dot.style.background = i.color;
+  const t = el("span", "t"); t.append(el("span", null, (i.at ? at12(i.at) + "  " : "") + i.title));
+  if (i.detail) t.append(el("div", "sub", i.detail));
+  a.append(dot, t, el("span", "app", i.app_name || ""));
+  return a;
+}
+
+function draw(data) {
+  today = data.today;
+  const body = $("body"); body.textContent = "";
+  const shown = mode === "week" ? data.days : data.days.filter((d) => d.items.length || d.date === today);
+  for (const d of shown) {
+    const s = el("section", "day" + (d.date === today ? " today" : ""));
+    s.append(el("h2", null, dayName(d.date) + (d.date === today ? "  · today" : "")));
+    if (d.items.length) for (const i of d.items) s.append(item(i)); else s.append(el("div", "none", "Nothing planned"));
+    body.append(s);
+  }
+  if (!shown.length) body.append(el("div", "day", "Nothing on the calendar or in the apps for this stretch."));
+  $("range").textContent = mode === "week" ? dayName(data.days[0].date) + " to " + dayName(data.days[data.days.length - 1].date)
+    : parse(data.from).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const late = $("late"); late.textContent = "";
+  if (data.overdue && data.overdue.length) {
+    const c = el("div", "card late"); const s = el("section", "day"); s.append(el("h2", null, "Overdue"));
+    for (const i of data.overdue) s.append(item(i));
+    c.append(s); late.append(c);
+  }
+  $("msg").textContent = (data.errors || []).length ? "Couldn't reach: " + data.errors.map((e) => e.name).join(", ") : "";
+}
+
+async function load() {
+  const r = range();
+  $("body").textContent = ""; $("body").append(el("div", "skel")); $("body").firstChild.style.height = "80px";
+  try {
+    const res = await fetch(`/_hub/agenda?from=${r.from}&days=${r.days}`, { credentials: "same-origin" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    draw(await res.json());
+  } catch (e) { $("body").textContent = ""; $("body").append(el("div", "day", "Couldn't load the agenda (" + e.message + ").")); }
+}
+
+function setMode(m) { mode = m; $("vWeek").setAttribute("aria-pressed", String(m === "week")); $("vMonth").setAttribute("aria-pressed", String(m === "month")); load(); }
+$("vWeek").onclick = () => setMode("week");
+$("vMonth").onclick = () => setMode("month");
+$("now").onclick = () => { anchor = iso(new Date()); load(); };
+$("prev").onclick = () => { if (mode === "week") anchor = addDays(anchor, -7); else { const d = parse(anchor); d.setMonth(d.getMonth() - 1, 1); anchor = iso(d); } load(); };
+$("next").onclick = () => { if (mode === "week") anchor = addDays(anchor, 7); else { const d = parse(anchor); d.setMonth(d.getMonth() + 1, 1); anchor = iso(d); } load(); };
+anchor = iso(new Date());
+load();
+</script>
+</body>
+</html>

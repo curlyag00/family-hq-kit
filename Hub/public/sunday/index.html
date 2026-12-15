@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sunday folder · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  /* The Sunday folder (chief of staff step 1, 2026-12-12, Hub/src/chiefofstaff.js). Alex only (the hub refuses this page to anyone else). */
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+  .stack > * { min-width: 0; }
+  .dec { display: flex; gap: 14px; align-items: flex-start; }
+  .dec .rk { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 800 16px/1 var(--display, var(--sans)); background: var(--line); }
+  .dec .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .dec h2 { margin: 0; font-size: 17px; }
+  .dec .meta { color: var(--faint); font-size: 13px; margin-top: 3px; }
+  .dec .meta .dl { color: var(--warn, #b7791f); font-weight: 600; }
+  .dec .why { margin: 8px 0 0; }
+  .dec ul { margin: 8px 0 0; padding-left: 18px; }
+  .dec li { margin: 3px 0; }
+  .noticed { margin: 0; padding-left: 18px; }
+  .noticed li { margin: 4px 0; overflow-wrap: anywhere; }
+  .past summary { cursor: pointer; font-weight: 600; }
+  .past ol { margin: 8px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Family HQ · Alex</div>
+    <h1 id="head">Sunday folder</h1>
+    <p class="lede">Every Sunday at 6 the assistant reads House, Vehicles and Trips (read only) and lists the few decisions that are really yours, with the homework done. It never pays, books, emails or changes anything.</p>
+  </header>
+  <div class="stack" id="body"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const day = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const APP = { house: ["House", "/house/"], vehicles: ["Vehicles", "/vehicles/"], trips: ["Trips", "/trips/"] };
+
+function decision(d) {
+  const c = el("div", "card dec");
+  c.append(el("div", "rk", String(d.rank)));
+  const t = el("div", "txt");
+  t.append(el("h2", null, d.title));
+  const meta = el("div", "meta");
+  if (d.app && APP[d.app]) { const a = el("a", null, APP[d.app][0]); a.href = APP[d.app][1]; meta.append(a); }
+  if (d.deadline) { if (meta.childNodes.length) meta.append(" · "); meta.append(el("span", "dl", `by ${day(d.deadline)}`)); }
+  if (meta.childNodes.length) t.append(meta);
+  if (d.why) t.append(el("p", "why", d.why));
+  if (d.homework.length) { const ul = el("ul"); d.homework.forEach((h) => ul.append(el("li", null, h))); t.append(ul); }
+  c.append(t);
+  return c;
+}
+
+function render(d) {
+  const c = d.current, body = $("body"); body.textContent = "";
+  $("head").textContent = `Sunday folder · ${day(c.week)}`;
+  if (c.state === "done") {
+    if (!c.decisions.length) body.append(el("div", "card", "Nothing needs a decision from you this week."));
+    c.decisions.forEach((x) => body.append(decision(x)));
+    if (c.noticed.length) {
+      const n = el("div", "card"); n.append(el("h2", null, "Noticed"));
+      const ul = el("ul", "noticed"); c.noticed.forEach((x) => ul.append(el("li", null, x))); n.append(ul); body.append(n);
+    }
+  } else if (c.state === "first") {
+    body.append(el("div", "card", "The first folder comes on Sunday morning."));
+  } else if (c.state === "none") {
+    body.append(el("div", "card state-error", `No folder this week. ${c.why}`));
+  } else if (c.state === "running") {
+    body.append(el("div", "card", c.last_error ? `The first try failed (${c.last_error}); it runs once more within the hour.` : "This week's folder is being put together."));
+  } else {
+    body.append(el("div", "card", "This week's folder comes after 6 this morning."));
+  }
+  if (d.past.length) {
+    const p = el("details", "card past"); p.append(el("summary", null, "Earlier Sundays"));
+    for (const w of d.past) {
+      if (w.week === c.week) continue;
+      p.append(el("h3", null, day(w.week)));
+      const ol = el("ol"); w.decisions.forEach((x) => ol.append(el("li", null, x.title))); if (!w.decisions.length) ol.append(el("li", null, "Nothing to decide"));
+      p.append(ol);
+    }
+    if (p.childNodes.length > 1) body.append(p);
+  }
+}
+
+async function load() {
+  try {
+    const r = await fetch("/_hub/sunday", { credentials: "same-origin" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    render(j);
+  } catch (e) { $("body").textContent = ""; $("body").append(el("div", "card state-error", `Could not load the folder: ${e.message}`)); }
+}
+load();
+</script>
+</body>
+</html>

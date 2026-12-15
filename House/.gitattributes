@@ -1,0 +1,2 @@
+# an STL must stay byte for byte as the tool writes it (the test compares them); no CRLF on Windows checkouts
+*.stl -text

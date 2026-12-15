@@ -1,0 +1,8 @@
+{
+  "_note": "Settings for the Cloudflare Access login-token check (access/accessjwt.js). mode: off | report | enforce. Off until you put the hub behind Cloudflare Access: then set team_domain, certs_url and your application's audience tag, run in report for a week, then enforce.",
+  "mode": "off",
+  "modes": {},
+  "team_domain": "your-team.cloudflareaccess.com",
+  "certs_url": "https://your-team.cloudflareaccess.com/cdn-cgi/access/certs",
+  "audiences": {}
+}

@@ -1,0 +1,28 @@
+{
+  "app": "chores",
+  "about": "Paid chores the kids take in turns, with weekly pay. Reads only.",
+  "tools": [
+    {
+      "name": "summary",
+      "description": "How many chores are up for grabs and how many are waiting for a parent's approval.",
+      "method": "GET",
+      "path": "/api/summary",
+      "risk": "read"
+    },
+    {
+      "name": "board",
+      "description": "The chores that are up right now: which are open, who holds which, and whether the asker can take each one or must wait for a sibling to pass. A kid also gets their own balance (waiting for approval, owed this week, paid so far); a parent gets every kid's balance and who has passed on what.",
+      "method": "GET",
+      "path": "/api/board",
+      "risk": "read"
+    },
+    {
+      "name": "changes",
+      "description": "What changed in Chores since a date, newest first (chores put up, taken, passed, finished, approved, paid), with who did it. Use it for 'what's new' or 'what changed' questions about this app.",
+      "method": "GET",
+      "path": "/api/changes",
+      "risk": "read",
+      "params": { "type": "object", "properties": { "since": { "type": "string", "description": "Start date, YYYY-MM-DD" } }, "required": ["since"] }
+    }
+  ]
+}

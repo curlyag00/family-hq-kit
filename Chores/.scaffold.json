@@ -1,0 +1,10 @@
+{
+  "scaffolded": "2026-10-30",
+  "name": "Chores",
+  "key": "chores",
+  "service": "Chores",
+  "port": 7802,
+  "accent": "gold",
+  "icon": "🧩",
+  "blurb": "Paid chores the kids take in turns, with weekly pay."
+}

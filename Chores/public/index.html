@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chores</title>
+<meta name="description" content="Paid chores the kids take in turns, with weekly pay.">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b1220">
+<!-- Relative URLs only (the hub strips the /chores/ prefix). See C:\Apps\shared\STYLE.md. -->
+<script src="_shared/theme.js"></script>
+<link rel="stylesheet" href="_shared/family.css">
+<link rel="stylesheet" href="styles.css">
+<script src="_shared/nav.js" defer></script>
+</head>
+<body data-app="chores">
+<div class="subtabs icons" id="tabs" hidden></div>
+<div class="wrap wide">
+  <header class="page-head">
+    <div class="kicker">Chores</div>
+    <h1>Chores</h1>
+    <p class="lede" id="lede">Paid chores the kids take in turns, with weekly pay.</p>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="_shared/ui.js"></script>
+<script src="viz.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

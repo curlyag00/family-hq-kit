@@ -1,0 +1,94 @@
+{
+ "_note": "Made by make-viewer-keys-style throwaway keys in make-viewer-vectors.js; read by viewer.test.js and test_viewer.py.",
+ "now": 1765700000,
+ "pubkeys": [
+  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAfUwVwzv0+fJ2VQB5S49qxzWZh4+kogztEVTaRQk4Sv4=\n-----END PUBLIC KEY-----\n",
+  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA5TmTQ/QOVj18/YdnenG681DgANfycwj57cof2RSnrmo=\n-----END PUBLIC KEY-----\n"
+ ],
+ "cases": [
+  {
+   "name": "valid (hub key)",
+   "signed": "alex@example.com|1765700000|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "plain": "alex@example.com",
+   "verdict": "ok",
+   "reason": ""
+  },
+  {
+   "name": "valid (Assistant key), header in other case and spaces",
+   "signed": "alex@example.com|1765699990|92Fihh4wLhLXw8DYC58yCxaBfadHVehFJO_8A28UCSSgmFPoU3VXvGL7k4uPTp0ywxVgKuomnZdSBhtML7qrCQ",
+   "plain": " ALEX@example.com ",
+   "verdict": "ok",
+   "reason": ""
+  },
+  {
+   "name": "59 s old",
+   "signed": "alex@example.com|1765699941|eQGLJpgT0GVYG6DxMr-nIVPv0LlUT9GR-y_nqfCp0jqzs1CwcNnQfRWMudZJ-kdBxBQ6pC1CaJUGdm6a_fS6Ag",
+   "plain": "alex@example.com",
+   "verdict": "ok",
+   "reason": ""
+  },
+  {
+   "name": "expired",
+   "signed": "alex@example.com|1765699939|ifoEXSWJyVAcPu-TIcGRoXr_A_cRK9IX0WCAYzwK2DjAVhs8TlPEugeMXG1c1xsJ04Fa-5GBeIK6ZtoR6dNzAQ",
+   "plain": "alex@example.com",
+   "verdict": "bad",
+   "reason": "expired"
+  },
+  {
+   "name": "from the future",
+   "signed": "alex@example.com|1765700030|OMRLYTXVS6Js-qdAHcP--WTUaI7mPFwHzSA32P2UnE9fl6858k-2bQOjFq0YdbsNT6yndvY-haOF_TjRgBBFBw",
+   "plain": "alex@example.com",
+   "verdict": "bad",
+   "reason": "from the future"
+  },
+  {
+   "name": "wrong key",
+   "signed": "alex@example.com|1765700000|OCILFrx9P0jcPQV1FnHrDbEA3AJ5nDPS-yz9hDfrc_0Sc7VtnVl9oq2NQJhdI68BSFdbeEpGnLxvV3px1cWDDg",
+   "plain": "alex@example.com",
+   "verdict": "bad",
+   "reason": "bad signature"
+  },
+  {
+   "name": "tampered email",
+   "signed": "kid@example.com|1765700000|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "plain": "kid@example.com",
+   "verdict": "bad",
+   "reason": "bad signature"
+  },
+  {
+   "name": "tampered time",
+   "signed": "alex@example.com|1765699999|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "plain": "alex@example.com",
+   "verdict": "bad",
+   "reason": "bad signature"
+  },
+  {
+   "name": "header email differs",
+   "signed": "alex@example.com|1765700000|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "plain": "kid@example.com",
+   "verdict": "bad",
+   "reason": "signed email differs from the header"
+  },
+  {
+   "name": "missing, with an email",
+   "signed": "",
+   "plain": "alex@example.com",
+   "verdict": "unsigned",
+   "reason": "email without a signature"
+  },
+  {
+   "name": "missing, no email",
+   "signed": "",
+   "plain": "",
+   "verdict": "anonymous",
+   "reason": ""
+  },
+  {
+   "name": "not a signature",
+   "signed": "x|y|z",
+   "plain": "alex@example.com",
+   "verdict": "bad",
+   "reason": "not a signature"
+  }
+ ]
+}

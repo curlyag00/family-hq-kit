@@ -1,0 +1,16 @@
+/* print.css - I2-6 (2026-11-13): the shared print kit. Link it from a page that should print well:
+     <link rel="stylesheet" href="_shared/print.css" media="print">
+   It hides the family nav, buttons and anything marked .no-print; drops backgrounds to paper white; keeps cards and rows whole across pages; shows the address of a
+   link marked .print-url; and adds a page-number footer where the browser supports @page margin boxes. Pure CSS, no script. */
+@page { margin: 14mm 12mm 16mm; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 9pt system-ui, sans-serif; color: #555; } }
+@media print {
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; color: #000 !important; }
+  nav, .famnav, .subtabs, .page-head .actions, button, .btn, .no-print, [data-close], dialog, .toast, .sheet { display: none !important; }
+  .card, .list li, tr, table, .section { break-inside: avoid; page-break-inside: avoid; }
+  .card, .panel { box-shadow: none !important; border: 1px solid #bbb !important; background: #fff !important; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  a { color: inherit !important; text-decoration: none !important; }
+  a.print-url[href]::after { content: " (" attr(href) ")"; font-size: 9pt; color: #444; }
+  .muted, .meta, .sub { color: #333 !important; }
+}

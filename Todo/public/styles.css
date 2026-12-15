@@ -1,0 +1,134 @@
+/* To-do's own layer, after the shared family.css. Tokens only (var(--surface)), never raw hex.
+ * Phone first: the add button and every row's check circle sit in the thumb zone; nothing needs a scroll to reach. */
+.todo-wrap { padding-top: 10px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.todo-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* views */
+
+/* sections */
+.todo-sec { margin: 0 0 18px; }
+.todo-sec > h2 { font: 700 var(--t-label) var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--faint); margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+.todo-sec > h2 .n { color: var(--muted); }
+.todo-sec.bad > h2 { color: var(--bad); }
+.todo-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.todo-list > li + li { border-top: 1px solid var(--line); }
+.todo-person { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* a task row: check circle | text | star */
+.trow { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 4px 6px 4px 2px; transition: opacity .25s, transform .25s, max-height .3s, min-height .3s, padding .3s; max-height: 140px; }
+.trow.gone { opacity: 0; transform: translateX(24px); max-height: 0; min-height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+.tchk { flex: none; width: 48px; height: 48px; border: 0; background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+.tchk i { display: block; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line-strong); position: relative; transition: background .18s, border-color .18s, transform .18s; }
+.tchk i::after { content: ""; position: absolute; left: 7px; top: 3px; width: 6px; height: 12px; border: solid var(--on-accent); border-width: 0 3px 3px 0; transform: rotate(45deg) scale(0); transition: transform .18s .05s; }
+.tchk.imp i { border-color: var(--warn); }
+.tchk.late i { border-color: var(--bad); }
+.tchk:active i { transform: scale(.88); }
+.tchk.on i { background: var(--accent); border-color: var(--accent); transform: scale(1.12); }
+.tchk.on i::after { transform: rotate(45deg) scale(1); }
+.tchk[disabled] { cursor: default; opacity: .45; }
+.tbody { flex: 1; min-width: 0; text-align: left; background: transparent; border: 0; color: var(--ink); font: inherit; padding: 8px 6px; cursor: pointer; min-height: 48px; display: block; }
+.tbody .tt1 { display: block; font-weight: 600; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.trow.done .tt1 { text-decoration: line-through; color: var(--faint); }
+.tbody .tt2 { display: block; color: var(--faint); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.tbody .tt2 .late { color: var(--bad); font-weight: 700; }
+.tbody .tt2 .soon { color: var(--accent); font-weight: 700; }
+.tstar { flex: none; color: var(--warn); font-size: 18px; padding: 0 4px; }
+
+/* the add button: bottom-right, in thumb reach, above the page but below sheets and the toast */
+.todo-fab { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom) + var(--fambar-h, 0px)); z-index: 20; width: 60px; height: 60px; border-radius: 50%;
+  border: 0; background: var(--accent); color: var(--on-accent); font: 400 34px/1 var(--sans); cursor: pointer; box-shadow: var(--shadow-pop); display: grid; place-items: center; padding: 0 0 4px; }
+.todo-fab:active { transform: scale(.94); }
+
+/* add sheet */
+.todo-x { width: 44px; height: 44px; border: 0; background: transparent; color: var(--muted); font-size: 28px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.todo-chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; margin: 0 0 10px; align-items: center; }
+.todo-chips .chip { font-size: 13px; }
+.todo-chips .chip.ghost { border-style: dashed; background: transparent; }
+.todo-chips .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.todo-chips .chip.bad { border-color: var(--bad); color: var(--bad); background: var(--bad-bg); }
+.todo-addrow { display: flex; gap: 8px; }
+.todo-addrow input { flex: 1; min-width: 0; min-height: 52px; font-size: 16px; }
+.todo-send { min-height: 52px; padding: 0 22px; }
+.todo-tip { color: var(--faint); font-size: 12.5px; margin: 10px 0 0; line-height: 1.5; }
+
+/* task sheet */
+.todo-task { display: flex; flex-direction: column; padding-bottom: 0; }
+.todo-task .sheet-head h2 { font-size: 15px; color: var(--muted); font-weight: 600; }
+.tfield { margin: 0 0 14px; }
+.tfield > label, .tlabel { display: block; font: 700 var(--t-label) var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--faint); margin: 0 0 6px; }
+.tfield input[type=text], .tfield input[type=date], .tfield input[type=time], .tfield input[type=number], .tfield textarea, .tfield select { width: 100%; min-height: 48px; font-size: 16px; }
+.tfield textarea { min-height: 84px; resize: vertical; }
+.ttitle { font-size: 20px !important; font-weight: 700; }
+.tread { font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.tread.big { font-size: 20px; font-weight: 700; }
+.t2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tcheck { display: flex; align-items: center; gap: 2px; min-height: 48px; }
+.tcheck input[type=checkbox] { width: 24px; height: 24px; margin: 0 12px 0 10px; flex: none; accent-color: var(--accent); }
+.tcheck .tx { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
+.tcheck .tx.done { text-decoration: line-through; color: var(--faint); }
+.tcheck input[type=text] { flex: 1; min-width: 0; }
+.trm { width: 44px; height: 44px; border: 0; background: transparent; color: var(--faint); font-size: 22px; cursor: pointer; }
+.tdays { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.tdays button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font: 700 13px var(--sans); cursor: pointer; }
+.tdays button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.tpeople { display: flex; gap: 8px; flex-wrap: wrap; }
+.tpeople button { min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font: 600 14px var(--sans); cursor: pointer; }
+.tpeople button.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.tlock { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0 0 14px; }
+.tlog { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; color: var(--muted); }
+.tlog li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.tlog li.note { color: var(--ink); }
+.tlog .when { color: var(--faint); font-size: 12px; margin-left: 6px; }
+.tnote { display: flex; gap: 8px; margin-bottom: 14px; }
+.tnote input { flex: 1; min-width: 0; min-height: 48px; font-size: 16px; }
+.tnote button { min-height: 48px; padding: 0 16px; }
+/* the buttons that matter stay at the bottom of the sheet, in thumb reach */
+.tbar { position: sticky; bottom: 0; z-index: 2; background: var(--surface); border-top: 1px solid var(--line); display: flex; gap: 8px; padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); margin-top: 6px; }
+.tbar .btn { flex: 1; min-height: 52px; justify-content: center; }
+.tbar .btn.fixed { flex: none; }
+
+@media (min-width: 760px) { .todo-fab { right: max(24px, calc(50vw - 460px)); } }
+.todo-chips:empty { display: none; }
+
+/* TD-4: a kid's progress ring + streak, and the confetti when the last task of the day is done */
+.todo-prog { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--line, #ddd); border-radius: 14px; background: var(--card, transparent); }
+.todo-prog b { display: block; font-size: 15px; }
+.todo-prog span { display: block; color: var(--muted); font-size: 13px; }
+.pring { flex: none; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; left: var(--x); width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: confetti-fall var(--d) ease-in forwards; }
+@keyframes confetti-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 100vh) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+
+/* B27 (2026-11-12): picture + read-aloud (TD2-4), saved lists (TD2-3), family goal (TD2-6), settings gear (TD2-5) */
+.ticon { flex: none; font-size: 26px; line-height: 1; width: 34px; text-align: center; }
+.tsay, .tgear { flex: none; width: 44px; height: 44px; border: 0; background: transparent; font-size: 20px; border-radius: 50%; cursor: pointer; color: var(--muted); }
+.tsay:active, .tgear:active { background: var(--line); }
+.todo-person .n { display: inline-flex; align-items: center; gap: 2px; }
+.tgear { width: 40px; height: 40px; font-size: 18px; }
+.ticons { display: flex; flex-wrap: wrap; gap: 6px; }
+.ticons button { width: 44px; height: 44px; font-size: 22px; border-radius: 12px; border: 1px solid var(--line-strong); background: transparent; cursor: pointer; color: var(--muted); }
+.ticons button.on { border: 2px solid var(--accent); background: var(--panel-2, var(--line)); }
+.tlists { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.tlist-pick { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.tlist-pick li { display: flex; gap: 4px; align-items: stretch; }
+.tlp-use { flex: 1; min-width: 0; text-align: left; border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; color: var(--ink); font: inherit; padding: 8px 12px; cursor: pointer; min-height: 48px; }
+.tlp-use b { display: block; } .tlp-use span { display: block; color: var(--faint); font-size: 13px; overflow-wrap: anywhere; }
+.tlp-del { flex: none; width: 44px; border: 0; background: transparent; font-size: 22px; color: var(--muted); cursor: pointer; }
+.todo-goal { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; padding: 12px 14px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: var(--r-md, 14px); background: var(--panel, transparent); }
+.todo-goal b { display: block; font-size: 16px; } .todo-goal > div > span { display: block; color: var(--faint); font-size: 13px; }
+.grow-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13.5px; }
+.grow-row > span:first-child { width: 64px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow-row .n { flex: none; color: var(--faint); font-variant-numeric: tabular-nums; }
+.gbar { flex: 1; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; } .gbar i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.tcheckline { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+.tcheckline input { width: 22px; height: 22px; }.grow-row .n { min-width: 3.4em; text-align: right; }
+
+/* Visual polish v3 (2026-12-05): headline card, two columns, folds */
+.todo-hero { margin-bottom: 16px; }
+.todo-hero .hero-btns { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.todo-wrap details.v3-more { margin: 0 0 14px; }
+.todo-wrap details.v3-more > .todo-list { margin-top: 6px; }
+.v3-cols > div > :first-child { margin-top: 0; }
+.todo-hero .hero-open { all: unset; cursor: pointer; display: inline; }
+.todo-hero .hero-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }

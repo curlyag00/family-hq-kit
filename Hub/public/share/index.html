@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add photos · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<script src="/_shared/ui.js" defer></script>
+<script src="/_shared/upload.js" defer></script>
+<script src="/_shared/photos.js" defer></script>
+<script src="/share/share-core.js" defer></script>
+<script src="/share/share.js" defer></script>
+<style>
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin: 8px 0; }
+  .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; display: block; background: var(--surface-2, #1b2333); }
+  .choices { display: grid; gap: 8px; margin: 10px 0; }
+  .choice { display: block; width: 100%; min-height: 52px; text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line, #2a3446);
+    background: var(--surface, transparent); color: inherit; font: inherit; cursor: pointer; }
+  .choice b { display: block; font-weight: 600; }
+  .choice span { display: block; color: var(--faint, #8a94a6); font-size: 13px; margin-top: 2px; }
+  .choice.big { font-size: 17px; }
+  .choice.past b { font-weight: 500; }
+  .step-head { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  .step-head h2 { margin: 0; font-size: 17px; flex: 1; }
+  .back { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line, #2a3446); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .find { width: 100%; min-height: 44px; box-sizing: border-box; margin: 8px 0 0; }
+  .msg { font-size: 14px; color: var(--faint, #8a94a6); min-height: 1.4em; margin-top: 10px; }
+  .result { font-size: 17px; margin: 14px 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row .btn { min-height: 44px; }
+  .group { margin: 14px 0 0; font-size: 13px; color: var(--faint, #8a94a6); text-transform: uppercase; letter-spacing: .04em; }
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Family HQ</div>
+    <h1>Add photos</h1>
+  </header>
+  <section class="card">
+    <div id="thumbs" class="thumbs" aria-label="The photos to add"></div>
+    <div id="pick"></div>
+    <div id="step"></div>
+    <div id="msg" class="msg" role="status"></div>
+  </section>
+</div>
+</body>
+</html>

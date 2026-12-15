@@ -1,0 +1,150 @@
+/* House - app-specific layer on top of _shared/family.css. Tokens only, no raw colours. */
+
+/* main:focus, .section, .section-head, .toolbar, .kv, .note, .sub-head, .files: family.css v2 */
+
+/* cards that hold a list run edge to edge */
+.card:has(> .list), .card:has(> .allclear) { padding: 0; }
+.card:has(> .list) > .empty, .card > .allclear { margin: 0; border: 0; }
+.allclear { padding: 18px; color: var(--muted); }
+.card .list > li:first-child .row { border-radius: var(--r) var(--r) 0 0; }
+.card .list > li:last-child .row { border-radius: 0 0 var(--r) var(--r); }
+.card .list > li:only-child .row { border-radius: var(--r); }
+/* the whole row height is tappable: the row's vertical padding lives on the inner button */
+.row:has(> button.row) { padding-top: 0; padding-bottom: 0; }
+.row > button.row { padding: 12px 0; min-height: 56px; align-self: stretch; }
+.row > button.row:hover { background: none; }
+.row:has(> button.row):hover { background: var(--surface-2); }
+
+/* status: family .tag (.bad / .warn / .good) since v2 */
+
+/* Today stats */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stats .stat { padding: 14px 16px; }
+.stat .n { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1.05; }
+.stat .l { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; margin-top: 4px; }
+.stat.late .n { color: var(--bad); }
+.stat.soon .n { color: var(--warn); }
+.stat.late::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--bad); }
+
+
+.check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.check:first-child { border-top: 0; }
+.check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.check .t { flex: 1; }
+.check .t small { display: block; color: var(--faint); font-size: 12.5px; }
+.check.done .t { text-decoration: line-through; color: var(--faint); }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table td { padding: 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.table tr:first-child td { border-top: 0; }
+.table td.r { text-align: right; white-space: nowrap; padding-left: 12px; }
+.table .row { padding: 0; min-height: 0; }
+.table .row:hover { background: none; }
+.form .inline select { text-transform: none; }
+
+/* Projects summary: four tiles, two across on a phone (2026-10-08) */
+.stats.four { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 620px) { .stats.four { grid-template-columns: repeat(4, 1fr); } }
+
+/* inventory (2026-10-16) */
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.thumbs img { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.inv-thumb { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.inv-thumb.none { display: grid; place-items: center; background: var(--surface-2); color: var(--faint); font-size: 18px; }
+
+/* HS2-5: tick several on Upkeep */
+.pick { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.pick input { width: 24px; height: 24px; }
+.sweepbar { position: sticky; bottom: var(--fambar-h, 0px); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--bg); text-align: center; z-index: 5; }
+.sweepbar .btn { min-width: 70%; min-height: 48px; }
+
+/* HS2-10 lifecycle timeline */
+.lc { padding: 0; margin: 0; list-style: none; }
+.lc-row { padding: 8px 0; border-bottom: 1px solid var(--line, #ddd); }
+.lc-name { font-size: 14px; margin-bottom: 4px; }
+.lc-track { position: relative; height: 12px; background: var(--surface-2, #eee); border-radius: 6px; }
+.lc-bar { position: absolute; top: 0; bottom: 0; background: var(--accent, #4a8); border-radius: 6px; }
+.lc-bar.over { background: var(--bad, #c44); }
+.lc-bar.open { opacity: .45; }
+.lc-now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text, #222); z-index: 2; }
+.lc-war { position: absolute; top: -2px; bottom: -2px; width: 4px; background: var(--good, #2a7); border-radius: 2px; z-index: 1; }
+
+/* the thing form, redesigned 2026-11-18: sections, affixed money / years, warranty shortcuts, status switch, sticky Save */
+.tform .fsec { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
+.tform .fsec > legend { font: 700 var(--t-h3, 16px) var(--sans); color: var(--ink); padding: 0; margin: 0 0 10px; display: flex; width: 100%; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.tform .form { gap: 14px 12px; }
+.tform .hint { display: block; font: 400 12.5px/1.4 var(--sans); text-transform: none; letter-spacing: 0; color: var(--muted); margin: 0; }
+.tform p.hint { margin-top: -4px; }
+.tform .mono { font-family: var(--mono, ui-monospace, Consolas, monospace); letter-spacing: .02em; text-transform: uppercase; }
+.tform .affix { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--r-control); background: var(--bg); }
+.tform .affix:focus-within { outline: 2px solid var(--focus); outline-offset: -1px; }
+.tform .affix > span { padding: 0 4px 0 12px; color: var(--muted); font: 500 15px var(--sans); text-transform: none; letter-spacing: 0; }
+.tform .affix.end > span { padding: 0 12px 0 4px; }
+.tform .affix input { border: 0; background: transparent; outline: 0; border-radius: 0; flex: 1; min-width: 0; padding-left: 4px; }
+.tform .affix.end input { padding-left: 12px; }
+.tform .chips.quick { margin-top: 2px; }
+.tform .chips.quick .chip { text-transform: none; letter-spacing: 0; }
+.tform .chips.quick .chip:disabled { opacity: .45; cursor: not-allowed; }
+.tform .seg { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tform .seg .chip { min-height: 44px; padding: 8px 16px; font-size: 14px; }
+.tform .retired-on { display: grid; gap: 5px; max-width: 260px; margin-bottom: 10px; font: 600 var(--t-label) var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+.tform .retired-on[hidden] { display: none; }
+.tform .danger-zone { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.tform .danger-zone .hint { flex: 1; min-width: 180px; }
+.tform details.more { margin: 0 0 22px; }
+.tform details.more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
+.tform details.more[open] > summary { margin-bottom: 12px; }
+.tform details.more .muted { font-weight: 400; font-size: 13px; }
+.tform .form-actions.sticky { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); z-index: 2; margin: 0 -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.tform .form-actions.sticky .right { width: 100%; }
+.tform .form-actions.sticky .primary { flex: 1; }
+@media (max-width: 520px) {
+  .tform .form { grid-template-columns: 1fr 1fr; }      /* keep pairs side by side on a phone */
+  .tform .form > label:not(.wide) input[type=date] { min-width: 0; }
+}
+.tform details.more > summary { list-style: none; }
+.tform details.more > summary::-webkit-details-marker { display: none; }
+.tform details.more > summary::before { content: "+"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); font-weight: 600; flex: none; }
+.tform details.more[open] > summary::before { content: "\2212"; }
+.tform .danger-zone .btn.danger { color: var(--bad); border-color: var(--bad-line, var(--bad)); }
+
+/* BB-2: photos on "Done with details" and in a task's history */
+.done-photos { margin: 12px 0 4px; }
+.done-photos > label { display: block; font-weight: 600; }
+.done-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.done-thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; display: block; }
+
+/* Visual polish v3 (2026-12-05): headline card buttons and folds */
+.v3-hero .hero-go { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.v3-hero details.v3-more .btn { margin-top: 6px; }
+details.v3-more > .card { margin-top: 6px; }
+@media (min-width: 1000px) { .v3-solo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; align-items: start; } }
+.v3-solo > .section, .v3-cols > div > .section:first-child { margin-top: 0; }
+
+/* Warranty walks (2026-12-11): #walk/<id>, its steps and how it prints (with _shared/print.css) */
+.walk-page .toolbar .grow { flex: 1; }
+.walk-page h2 { margin: 4px 0 6px; }
+.walk-lede { margin: 0 0 16px; color: var(--muted); }
+.walk-thing { padding: 14px 16px; margin-bottom: 12px; }
+.walk-thing h3 { margin: 0 0 2px; }
+.walk-thing .sub { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.walk-steps { margin: 0 0 8px; padding-left: 0; list-style: none; }
+ol.walk-steps { padding-left: 22px; list-style: decimal; }
+.walk-steps li { padding: 4px 0; }
+.walk-steps label { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; cursor: pointer; }
+.walk-steps input[type=checkbox] { width: 22px; height: 22px; flex: none; margin-top: 1px; }
+.small-note { font-size: 13px; margin: 4px 0 8px; }
+.print-only { display: none; }
+@media print {
+  .walk-page { font-size: 11pt; }
+  .walk-lede, .walk-thing .sub { color: #333; }
+  .walk-thing { padding: 8pt 10pt; margin-bottom: 8pt; }
+  .walk-steps label { min-height: 0; }
+  .walk-steps input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 12pt; height: 12pt; border: 1px solid #000; border-radius: 2px; }
+  .print-only { display: block; font-size: 9pt; color: #555; margin-top: 10pt; }
+  .famnav, header, footer { display: none !important; }
+}
+
+/* House experiments (2026-12-12) */
+.list li.exp { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; }
+.list li.exp .sub { margin: 4px 0 0; }
+.exp-verdict { margin: 6px 0 0; }

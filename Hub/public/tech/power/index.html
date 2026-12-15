@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Electric bill · Tech · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .big { font-size: 28px; font-weight: 700; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; align-items: baseline; }
+  .row + .row { border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+  .row .nm { min-width: 0; overflow-wrap: anywhere; }
+  .row .nums { text-align: right; white-space: nowrap; }
+  .sub { font-size: 13px; color: var(--faint); overflow-wrap: anywhere; }
+  .est { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--warn) 22%, transparent); }
+  .bar { height: 6px; border-radius: 3px; background: var(--accent, #4a8); margin-top: 4px; }
+</style>
+</head>
+<body data-app="tech">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker"><a href="/tech/">Tech</a></div>
+    <h1>Electric bill</h1>
+    <p class="lede">What each service costs the HQ PC to run, in cents a month.</p>
+  </header>
+  <div id="top" aria-live="polite"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  <section class="card" id="table" hidden></section>
+  <div class="section" id="older" hidden><div class="section-head"><h2>Earlier months</h2></div><section class="card" id="olderBody"></section></div>
+  <p class="sub" id="note"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cents = (c) => (c >= 100 ? `$${(c / 100).toFixed(2)}` : `${c.toFixed(c < 10 ? 1 : 0)}¢`);
+const monthName = (m) => new Date(`${m}-15T12:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+function draw(j) {
+  const m = j.months[0];
+  if (!m) {
+    document.getElementById("top").innerHTML = `<div class="banner"><b>No samples yet.</b> The PowerSample task writes one every 10 minutes.</div>`;
+    return;
+  }
+  const max = Math.max(1, ...m.rows.map((r) => r.cents));
+  document.getElementById("top").innerHTML = `<div class="card"><div class="big">${esc(cents(m.total_cents))}</div>
+    <div class="sub">${esc(monthName(m.month))}${m.month === j.thisMonth ? " so far" : ""}: ${esc(m.kwh)} kWh at ${esc(m.cents_per_kwh)}¢ per kWh (${esc(m.rate_source)}).
+    ${m.estimated ? `<span class="est">estimated</span>` : ""}</div>
+    <div class="sub">The draw (${esc(m.watts.min)}-${esc(m.watts.max)} W, about ${esc(m.watts.avg)} W on average) is ${m.estimated ? `estimated from CPU load on a straight line from ${esc(m.numbers.idle_w)} W idle to ${esc(m.numbers.max_w)} W flat out` : "read from the power-measuring plug"}.
+    ${esc(m.samples)} samples${m.skipped ? `, ${esc(m.skipped)} skipped (missed runs are never counted as zero)` : ""}.</div></div>`;
+  const t = document.getElementById("table"); t.hidden = false;
+  t.innerHTML = m.rows.map((r) => `<div class="row"><div class="nm"><b>${esc(r.name)}</b><div class="bar" style="width:${Math.round((r.cents / max) * 100)}%"></div>
+    <div class="sub">${esc(r.cpu_hours)} CPU hours · ${esc(r.io_gb)} GB read and written</div></div><div class="nums"><b>${esc(cents(r.cents))}</b><div class="sub">${esc(r.kwh)} kWh</div></div></div>`).join("");
+  if (j.months.length > 1) {
+    document.getElementById("older").hidden = false;
+    document.getElementById("olderBody").innerHTML = j.months.slice(1).map((x) => `<div class="row"><span>${esc(monthName(x.month))}</span><span class="sub">${esc(cents(x.total_cents))} · ${esc(x.kwh)} kWh${x.estimated ? " (estimated)" : ""}</span></div>`).join("");
+  }
+  document.getElementById("note").textContent = j.note + " Disk activity is shown but not billed.";
+}
+async function load() {
+  try {
+    const r = await fetch("/_hub/power-bill", { cache: "no-store" });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    draw(j);
+  } catch (e) { familyUI.error(document.getElementById("top"), e, load, { title: "Couldn't load the electric bill" }); }
+}
+load();
+</script>
+</body>
+</html>

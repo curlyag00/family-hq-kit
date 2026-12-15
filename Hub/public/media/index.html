@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Media · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--good); }
+  .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); } .dot.off { background: var(--faint); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  .card.flush { padding: 0; }
+  .card.flush h2 { padding: 14px 14px 4px; font-size: 18px; }
+  .groups { display: grid; gap: 14px; margin-top: 14px; }
+  @media (min-width: 760px) { .groups { grid-template-columns: 1fr 1fr; } .groups .wide { grid-column: 1 / -1; } }
+  .when { font-size: 12px; color: var(--faint); margin-top: 10px; }
+  .okline { color: var(--faint); font-size: 13px; padding: 0 14px 12px; }
+  .bar { height: 12px; border-radius: 6px; background: var(--line, rgba(127,127,127,.25)); overflow: hidden; margin: 6px 0; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  .bar.warn > i { background: var(--warn); } .bar.bad > i { background: var(--bad); }
+  .pad { padding: 0 14px 14px; }
+  .big { font-size: 15px; margin: 4px 0 10px; }
+  .drv { display: grid; grid-template-columns: 78px 1fr 92px; gap: 8px; align-items: center; font-size: 13px; margin-top: 6px; }
+  .drv .bar { margin: 0; height: 8px; } .drv span:last-child { text-align: right; color: var(--faint); }
+  svg.pool { width: 100%; height: auto; display: block; margin-top: 8px; }
+  svg.pool text { fill: var(--faint); font-size: 9px; font-family: inherit; }
+  svg.pool .hist { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+  svg.pool .proj { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 4 3; }
+  svg.pool .band { stroke: none; }   /* the shared chart helper draws the band with its own fill and fill-opacity (.15) */
+  svg.pool .cap { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 2 3; }
+  svg.pool .grid { stroke: var(--line, rgba(127,127,127,.25)); stroke-width: 1; }
+  svg.pool .free { fill: none; stroke: var(--ok, #2e9e5b); stroke-width: 2.4; }
+  svg.pool .freedot { fill: var(--ok, #2e9e5b); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--faint); margin-top: 4px; }
+  .legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 5px; }
+  .legend i.d { border-top-style: dashed; } .legend i.f { border-top-color: var(--ok, #2e9e5b); } .legend i.b { height: 8px; border: 0; background: var(--accent); opacity: .25; }
+  .err { color: var(--bad); font-size: 13px; padding: 0 14px 14px; }
+  details summary { cursor: pointer; padding: 0 14px; min-height: 44px; display: flex; align-items: center; color: var(--faint); font-size: 13px; }
+  .wbars { display: flex; align-items: flex-end; gap: 2px; height: 50px; } .wbars .wb { flex: 1; min-width: 0; background: var(--accent); border-radius: 2px 2px 0 0; opacity: .85; }
+  .wbars .wb.td { background: var(--warn, #c98a1b); } .wkey { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; background: var(--warn, #c98a1b); }
+</style>
+</head>
+<body data-app="media">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Movies and shows</div>
+    <h1>Media</h1>
+    <p class="lede">Space on the pool and when it fills, downloads, requests, what is leaving soon, and what the transcoder and Plex are doing. Read-only, checked every 5 minutes.</p>
+  </header>
+  <div id="top" aria-live="polite"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  <div class="groups" id="groups"></div>
+  <p class="when" id="when"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script src="/_shared/charts.js"></script>
+<script>
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const TB = (b) => (b / 1e12).toFixed(1) + " TB";
+const GB = (b) => b >= 1e12 ? TB(b) : Math.round(b / 1e9) + " GB";
+const li = (status, title, sub) => `<li><div class="row"><span class="dot ${status}"></span><div class="main"><div class="title">${esc(title)}</div>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</div></div></li>`;
+const card = (name, body, cls = "") => `<section class="card flush ${cls}"><h2>${esc(name)}</h2>${body}</section>`;
+const down = (s, name) => s && s[name] && !s[name].ok ? `<p class="err">Can't read this right now: ${esc(s[name].error)}</p>` : "";
+const more = (n, shown) => n > shown ? `<p class="okline">…and ${n - shown} more.</p>` : "";
+
+// The pool chart (MD-1): used space so far, a dashed projection with a low/high band to the full date, and what Maintainerr will free.
+// All numbers come from the collector (history + chart model); this only draws them.
+function poolChart(m) {
+  const h = m.history || [], c = m.chart;
+  if (h.length < 2) return "";
+  const day = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;
+  const isoOf = (d) => new Date(d * 86400000).toISOString().slice(0, 10);
+  const dshort = (iso) => new Date(iso + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const lastDay = day(h[h.length - 1].date), horizon = c && c.horizon ? day(c.horizon) : 0;
+  const pt = (p) => ({ x: day(p.date), y: p.used });
+  const lines = c && c.mid ? { mid: c.mid.map(pt), low: c.band ? c.low.map(pt) : [], high: c.band ? c.high.map(pt) : [], size: c.size || undefined } : { size: c && c.size ? c.size : undefined };
+  if (c && c.freed > 0) lines.freed = { x: day(c.last.date), from: c.last.used, to: c.last.used - c.freed };
+  const chart = familyCharts.lineWithProjection(h.map(pt), lines, {
+    w: 320, h: 150, xMax: Math.max(lastDay + 1, horizon), minPad: 1e9, ticks: 3, sizeLabel: c && c.size ? "full" : "",
+    yTick: (v) => (v / 1e12).toFixed(1),
+    xLabel: (x) => dshort(x > lastDay && !horizon ? h[h.length - 1].date : isoOf(x)),
+    label: "Used space on the pool",
+  }).replace("<svg ", '<svg class="pool" ');
+  const freed = c && c.freed > 0 ? `<span><i class="f"></i>Will be freed: ${GB(c.freed)} (Leaving soon)</span>` : "";
+  const label = `Used space on the pool in TB, ${h.length} days of history` + (c && c.mid ? `, projected to full around ${c.fullDates.mid || "later"}` : "") + (c && c.freed ? `, ${GB(c.freed)} will be freed by Maintainerr` : "");
+  const range = c && c.fullDates && c.fullDates.high && c.fullDates.low !== c.fullDates.high
+    ? `<span><i class="b"></i>${c.fullDates.low ? `Full between ${esc(dshort(c.fullDates.low))} and ${esc(dshort(c.fullDates.high))}` : `Full as early as ${esc(dshort(c.fullDates.high))}, or much later`}</span>` : "";
+  return chart.replace(/aria-label="[^"]*"/, `aria-label="${esc(label)}"`) + `
+    <div class="legend"><span><i></i>Used (TB)</span>${c && c.mid ? `<span><i class="d"></i>Projection${c.provisional ? " (rough)" : ""}</span>` : ""}${range}${freed}</div>`;
+}
+
+function storage(m) {
+  const p = m.pool, f = m.forecast || {};
+  if (!p) return card("Storage", down(m.sources, "pool"), "wide");
+  const sev = f.severity === "bad" ? "bad" : f.severity === "warn" ? "warn" : "";
+  const when = f.fullDate ? `Full around <b>${esc(new Date(f.fullDate + "T12:00").toLocaleDateString(undefined, { month: "long", year: "numeric", day: "numeric" }))}</b> (${f.daysLeft} days), at ${f.gbPerDay.toFixed(0)} GB a day.` : f.basis === "none" ? "Not enough history yet for a forecast." : "The pool is not growing.";
+  const basis = f.basis === "none" ? "" : `<span class="sub">${f.provisional ? "Rough guide: " : ""}${esc(f.label)}${f.provisional && f.basis === "measured" ? ` (${f.daysOfData} days of history so far)` : ""}.</span>`;
+  const spark = poolChart(m);
+  return card("Storage", `<div class="pad">
+    <div class="big"><b>${TB(p.free)}</b> free of ${TB(p.size)} · ${p.pct}% used</div>
+    <div class="bar ${sev}"><i style="width:${p.pct}%"></i></div>
+    <div class="big" style="margin-top:12px">${when}</div>${basis}${spark}
+    ${p.drives.map((d) => `<div class="drv"><span>${esc(d.name)}</span><div class="bar ${d.pct > 90 ? "bad" : d.pct > 80 ? "warn" : ""}"><i style="width:${d.pct}%"></i></div><span>${TB(d.free)} free</span></div>`).join("")}
+    <p class="sub" style="margin-top:10px">Three USB drives pooled into M:, no copies. If one drive fails, the movies or shows on it are gone until it is back.</p>
+  </div>`, "wide");
+}
+
+function downloads(m) {
+  const rows = [];
+  for (const [label, a] of [["Radarr", m.radarr], ["Sonarr", m.sonarr]]) {
+    if (!a) continue;
+    for (const q of a.queue.items) rows.push(li(q.stuck ? "warn" : "ok", q.title, `${label} · ${q.pct ?? "?"}%${q.size_gb ? ` of ${q.size_gb} GB` : ""}${q.problem ? ` · ${q.problem}` : q.stuck ? ` · in the queue ${Math.round(q.age_hours / 24)} days` : ""}`));
+  }
+  const s = m.sab;
+  const line = s ? `SABnzbd: ${s.paused ? "paused" : s.status.toLowerCase()}${s.items ? ` · ${s.items} item${s.items > 1 ? "s" : ""}, ${s.left} left, ${s.speed}` : ""}${s.failed_24h ? ` · ${s.failed_24h} failed in the last day` : ""}.` : "";
+  return card("Downloads", `${rows.length ? `<ul class="list">${rows.join("")}</ul>` : `<p class="okline">Nothing downloading.</p>`}<p class="okline">${esc(line)}</p>${down(m.sources, "sab")}${down(m.sources, "radarr")}${down(m.sources, "sonarr")}`);
+}
+
+function requests(m) {
+  const s = m.seerr;
+  if (!s) return card("Requests", down(m.sources, "seerr"));
+  const stuck = s.stuck.map((x) => li("warn", x.title, `${x.type === "tv" ? "Show" : "Movie"} · asked ${x.age_days} days ago${x.by ? ` by ${x.by}` : ""} · ${x.state}${x.digital ? ` · digital release ${esc(x.digital)}` : x.physical ? ` · disc release ${esc(x.physical)}` : x.type === "tv" ? "" : " · no digital release date yet"}`)).join("");
+  return card("Requests", `<p class="okline" style="padding-top:0">${s.total} requests in all: ${s.pending} waiting for approval, ${s.processing} being fetched, ${s.available} here.</p>
+    ${s.stuck_total ? `<details><summary>${s.stuck_total} approved over a week ago and not here yet</summary><ul class="list">${stuck}</ul>${more(s.stuck_total, s.stuck.length)}<p class="okline">A film with no digital release date is waiting for one, so it cannot be downloaded yet.</p></details>` : `<p class="okline">Nothing stuck.</p>`}
+    ${s.wait && s.wait.length ? `<p class="okline">Typical wait from asking to watching (median): ${s.wait.map((w) => `${esc(new Date(w.month + "-15T12:00:00").toLocaleDateString([], { month: "short" }))} ${w.median_days < 1 ? "under a day" : `${w.median_days} days`} (${w.requests})`).join(" · ")}.</p>` : ""}`);
+}
+
+function leaving(m) {
+  const mt = m.maintainerr;
+  if (!mt) return card("Leaving soon", down(m.sources, "maintainerr"));
+  const all = mt.collections.flatMap((c) => c.items).sort((a, b) => a.days_left - b.days_left);
+  const when = (d) => d <= 0 ? "goes at the next sweep" : d === 1 ? "tomorrow" : `in ${d} days`;
+  return card("Leaving soon", `<p class="okline" style="padding-top:0">${all.length} watched item${all.length === 1 ? "" : "s"}, ${GB(mt.total_bytes)}, deleted after ${mt.collections[0] ? mt.collections[0].grace_days : "?"} days unless rescued in Maintainerr.</p>
+    ${all.length ? `<ul class="list">${all.slice(0, 8).map((i) => li(i.days_left <= 1 ? "warn" : "ok", i.title, `${when(i.days_left)}${i.size_gb ? ` · ${i.size_gb} GB` : ""}`)).join("")}</ul>${more(all.length, 8)}` : ""}`);
+}
+
+function wanted(m) {
+  const parts = [];
+  for (const [label, a] of [["Movies", m.radarr], ["Shows", m.sonarr]]) {
+    if (!a) continue;
+    parts.push(li(a.missing.count ? "warn" : "ok", `${label}: ${a.missing.count} wanted but missing`, a.missing.sample.join(" · ")));
+    parts.push(li("ok", `${label}: ${a.below_cutoff.count} could be upgraded`, "Below the quality they are set to reach; they upgrade when a better release appears."));
+    for (const h of a.health) parts.push(li(h.level === "error" ? "bad" : "warn", `${label} app says`, h.message));
+    // MD2-1: finished downloads that will not import, failed downloads this week, and the blocklist size
+    if (a.queue.import_blocked) parts.push(li("warn", `${label}: ${a.queue.import_blocked} downloaded but won't import`, "Open the app's Activity > Queue to see why (often a name it can't match)."));
+    if (a.failed && (a.failed.last_7d || a.failed.blocklist)) parts.push(li(a.failed.last_7d ? "warn" : "ok", `${label}: ${a.failed.last_7d} failed download${a.failed.last_7d === 1 ? "" : "s"} this week`, `${a.failed.sample.join(" · ")}${a.failed.blocklist != null ? `${a.failed.sample.length ? " · " : ""}${a.failed.blocklist} release${a.failed.blocklist === 1 ? "" : "s"} on the blocklist` : ""}`));
+  }
+  const lib = [];
+  if (m.radarr) lib.push(`${m.radarr.library.files} movies, ${TB(m.radarr.library.bytes)} (${Object.entries(m.radarr.library.by_resolution).map(([k, v]) => `${v} ${k}`).join(", ")})`);
+  if (m.sonarr) lib.push(`${m.sonarr.library.series} shows, ${m.sonarr.library.files} episodes, ${TB(m.sonarr.library.bytes)}`);
+  return card("Wanted and library", `<ul class="list">${parts.join("")}</ul><p class="okline">${esc(lib.join(" · "))}</p>`);
+}
+
+function tdarr(m) {
+  const t = m.tdarr;
+  if (!t) return card("Transcoder (Tdarr)", down(m.sources, "tdarr"));
+  const state = !t.up ? ["bad", "The Tdarr node is not responding."] : t.paused ? ["warn", "Paused."] : !t.transcoding_allowed_now ? ["ok", "Waiting for its schedule (it transcodes 10 pm to 5 pm)."] : ["ok", t.queue.transcode ? `Working through ${t.queue.transcode} queued.` : "Idle, nothing queued."];
+  return card("Transcoder (Tdarr)", `<ul class="list">${li(state[0], t.node || "Tdarr", state[1])}</ul>
+    <p class="okline">${t.files ?? "?"} files checked · ${t.transcodes ?? "?"} converted · about ${t.saved_gb != null ? Math.round(t.saved_gb) + " GB" : "?"} saved so far${t.cpu_pct != null ? ` · CPU ${t.cpu_pct}%` : ""}.</p>`);
+}
+
+function plex(m) {
+  const p = m.plex;
+  if (!p) return card("Plex right now", down(m.sources, "plex"));
+  return card("Plex right now", p.streams ? `<ul class="list">${p.list.map((s) => li(s.decision === "transcode" ? "warn" : "ok", s.title, `${s.user || "someone"}${s.device ? ` on ${s.device}` : ""} · ${s.decision}${s.decision === "transcode" ? (s.hw ? " (hardware)" : " (software)") : ""}${s.why && s.why.length ? `, ${s.why.join(", ")}` : ""}${s.mbps ? ` · ${s.mbps} Mbps` : ""}`)).join("")}</ul>` : `<p class="okline" style="padding-top:0">Nobody is watching.</p>`);
+}
+
+// MD2-3: when people watch (plays started, by hour) against Tdarr's working hours (22:00-17:00: busy everywhere except 17:00-22:00), and the last 30 days.
+function whenChart(h) {
+  if (!h.by_hour || !h.plays) return "";
+  const tdarrOn = (hr) => hr >= 22 || hr < 17;
+  const max = Math.max(1, ...h.by_hour);
+  const overlap = h.by_hour.reduce((s, n, hr) => s + (tdarrOn(hr) ? n : 0), 0);
+  const bars = h.by_hour.map((n, hr) => `<i class="wb${tdarrOn(hr) ? " td" : ""}" style="height:${Math.max(2, Math.round((48 * n) / max))}px" title="${hr}:00 · ${n} plays${tdarrOn(hr) ? " · Tdarr working" : ""}"></i>`).join("");
+  const dmax = Math.max(1, ...h.by_day.map((d) => d.plays));
+  const days = h.by_day.map((d) => `<i class="wb" style="height:${Math.max(2, Math.round((32 * d.plays) / dmax))}px" title="${esc(d.day)} · ${d.plays} plays"></i>`).join("");
+  return `<div class="pad"><p class="sub" style="margin:0 0 4px">Plays started by hour (midnight to 11 pm)</p><div class="wbars" role="img" aria-label="Plays by hour of the day">${bars}</div>
+    <p class="sub" style="margin:4px 0 10px"><span class="wkey td"></span> Tdarr converting at that hour: ${Math.round((100 * overlap) / h.plays)}% of plays start while it works.</p>
+    <p class="sub" style="margin:0 0 4px">Plays per day, last 30 days</p><div class="wbars" role="img" aria-label="Plays per day for the last 30 days">${days}</div></div>`;
+}
+
+// MD2-2: reclaim card. The biggest movies nobody has played, and how many days of growth removing them would buy.
+function reclaim(h) {
+  const r = h.reclaim;
+  if (!r || !r.count) return "";
+  const days = (d) => (d == null ? "" : ` · buys about ${d} day${d === 1 ? "" : "s"} before the pool is full`);
+  return `<details class="pad"><summary>Biggest movies with no plays we can see: ${esc(GB(r.bytes))} in ${r.count} films${days(r.days_bought_all)}</summary>
+    <p class="sub">Removing the ${r.items.length} below frees ${esc(GB(r.top_bytes))}${days(r.days_bought_top)}. Movies only: Plex does not give a size for shows. Nothing is removed from here.</p>
+    <ul class="list">${r.items.map((i) => li("", i.title + (i.year ? ` (${i.year})` : ""), `${GB(i.bytes)}${i.added ? " · added " + i.added : ""}`)).join("")}</ul></details>`;
+}
+
+// MD-2: who watches what (Alex-only page; the data never leaves /_hub/media, which is gated like Tech).
+function plexHistory(m) {
+  const h = m.plexhistory;
+  if (!h) return card("Who watches what", down(m.sources, "plexhistory"));
+  const users = h.per_user.length
+    ? `<ul class="list">${h.per_user.map((u) => li("ok", u.user, `${u.movies} movie${u.movies === 1 ? "" : "s"} · ${u.episodes} episode${u.episodes === 1 ? "" : "s"}`)).join("")}</ul>`
+    : `<p class="okline">No plays in the last ${h.window_days} days.</p>`;
+  const top = h.top.length ? `<ul class="list">${h.top.map((t) => li("ok", t.title, `${t.plays} play${t.plays === 1 ? "" : "s"} · ${t.viewers} viewer${t.viewers === 1 ? "" : "s"} · ${t.kind}`)).join("")}</ul>` : "";
+  const nw = h.never_watched;
+  const never = nw.total
+    ? `<details class="pad"><summary>${nw.total} of ${nw.of} titles have no plays we can see</summary><ul class="list">${nw.items.map((i) => li("", i.title + (i.year ? ` (${i.year})` : ""), `${i.kind}${i.added ? " · added " + i.added : ""}`)).join("")}</ul>${nw.total > nw.items.length ? `<p class="sub">Showing the ${nw.items.length} longest in the library.</p>` : ""}</details>`
+    : `<p class="okline">Everything in the library has been played.</p>`;
+  return card("Who watches what", `<div class="pad"><p class="sub" style="margin:0 0 8px">Last ${h.window_days} days · ${h.plays} plays</p></div>${whenChart(h)}${users}${top}${never}${reclaim(h)}
+    <p class="okline">Plex's own history${h.history_from ? `, readable back to ${esc(h.history_from)}` : ""}. A title with no plays may simply be older than that.</p>`);
+}
+
+// MD-4: the audit card in plain words. Worst problems first, five rows shown per kind and the rest behind "Show the other N".
+const AUDIT_SHOW = 5;
+function auditRow(i, k) {
+  const sv = ["wont_open", "audio_description_only", "no_audio"].includes(k) ? "bad" : "warn";
+  return `<li><div class="row"><span class="dot ${sv}"></span><div class="main"><div class="title">${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.title)}</a>` : esc(i.title)}</div>${i.detail ? `<span class="sub">${esc(i.detail)}</span>` : ""}</div></div></li>`;
+}
+function audit(m) {
+  const a = m.audit;
+  if (!a) return card("Library audit", `<p class="okline" style="padding-top:0">The nightly audit has not run yet.</p>`, "wide");
+  const pr = a.probe || {};
+  const stale = a.stale ? ` <b>This result is over a day and a half old: is the LibraryAudit task running?</b>` : "";
+  const head = `${pr.coverage_pct ?? 0}% of the library has been opened and checked (${pr.checked ?? 0} of ${pr.files ?? "?"} files, ${pr.tonight ?? 0} new last night). About 300 a night, so everything is covered every few weeks without working the drives hard.${stale}`;
+  const errs = (a.errors || []).map((e) => `<p class="err">${esc(e)}</p>`).join("");
+  const bad = (k) => ["wont_open", "audio_description_only", "no_audio"].includes(k);
+  const kinds = Object.entries(a.issues).filter(([, v]) => v.total).sort((x, y) => (bad(y[0]) - bad(x[0])) || (y[1].total - x[1].total));
+  const kindHtml = ([k, v]) => {
+    const first = v.items.slice(0, AUDIT_SHOW), rest = v.items.slice(AUDIT_SHOW);
+    const hidden = v.total - first.length;
+    return `<details><summary><span class="dot ${bad(k) ? "bad" : "warn"}" style="margin-right:8px"></span>${esc(v.label)}: ${v.total}${v.bytes ? ` · ${GB(v.bytes)}` : ""}</summary>
+      <p class="okline">${esc(v.why)}</p>
+      <ul class="list">${first.map((i) => auditRow(i, k)).join("")}</ul>
+      ${rest.length ? `<details class="rest"><summary>Show the other ${rest.length}</summary><ul class="list">${rest.map((i) => auditRow(i, k)).join("")}</ul></details>` : ""}${hidden > rest.length ? `<p class="okline">…and ${hidden - rest.length} more not listed here.</p>` : ""}</details>`;
+  };
+  const urgent = kinds.filter(([k]) => bad(k)), minor = kinds.filter(([k]) => !bad(k));
+  const group = (title, list) => list.length ? `<p class="okline" style="padding-bottom:4px"><b>${title}</b></p>${list.map(kindHtml).join("")}` : "";
+  const body = kinds.length ? group("Needs fixing", urgent) + group("Worth a look", minor) : `<p class="okline">Nothing wrong found so far.</p>`;
+  return card("Library audit", `<p class="okline" style="padding-top:0">${head}</p>${errs}${body}<p class="okline">Links open Radarr / Sonarr and work on the home network.</p>`, "wide");
+}
+
+function drives(m) {
+  const x = m.manifest;
+  if (!x) return card("If a drive fails", `<p class="okline" style="padding-top:0">The nightly drive list has not run yet.</p>`);
+  const missing = x.drives.filter((d) => d.missing);
+  const rows = x.drives.map((d) => li(d.missing ? "bad" : d.health && d.health !== "Healthy" ? "warn" : "ok", `${d.model || "Drive"} · disk ${d.disk} · ${(d.size / 1e12).toFixed(0)} TB`,
+    `${d.missing ? "MISSING since " + new Date(d.lastSeen).toLocaleDateString() + " · " : ""}holds ${d.movies} movies${d.shows ? `, ${d.shows} shows` : ""} (${d.files} files, ${TB(d.bytes)}) · ${d.health || ""}`)).join("");
+  return card("If a drive fails", `${missing.length ? `<div class="banner bad" style="margin:0 14px 10px"><b>${missing.length} pool drive${missing.length > 1 ? "s are" : " is"} missing.</b> On the HQ PC run <b>scripts\\lost-drive.ps1</b> for the list of what was on it and to re-download it.</div>` : ""}
+    <ul class="list">${rows}</ul>
+    <p class="okline">The list of which files are on which drive is refreshed nightly${x.stale ? " <b>(over a day and a half old: is the PoolManifest task running?)</b>" : ""}. If a drive dies, <b>scripts\\lost-drive.ps1</b> lists exactly what it held and, with -Execute, has Radarr and Sonarr search for all of it again. Nothing on the pool is irreplaceable, but ~5 TB takes days to re-download.</p>`);
+}
+
+async function load() {
+  try {
+    const r = await fetch("/_hub/media", { cache: "no-store" });
+    const m = await r.json();
+    if (!r.ok) throw new Error(m.error || r.statusText);
+    const failed = Object.entries(m.sources).filter(([, s]) => !s.ok).map(([n]) => n);
+    const f = m.forecast || {}, p = m.pool;
+    const stuck = ((m.radarr && m.radarr.queue.stuck) || 0) + ((m.sonarr && m.sonarr.queue.stuck) || 0);
+    const leavingN = m.maintainerr ? m.maintainerr.collections.reduce((n, c) => n + c.count, 0) : 0;
+    document.getElementById("top").innerHTML = `
+      ${m.stale ? `<div class="banner bad">This snapshot is ${m.age_min} minutes old. The <b>MediaCollect</b> scheduled task may have stopped.</div>` :
+        f.severity === "bad" ? `<div class="banner bad"><b>The pool fills in about ${f.daysLeft} days.</b> Add storage or clear space soon.</div>` :
+        f.severity === "warn" ? `<div class="banner warn"><b>The pool fills in about ${f.daysLeft} days.</b> Time to plan more space.</div>` :
+        failed.length ? `<div class="banner warn">Couldn't read: ${failed.map(esc).join(", ")}.</div>` : `<div class="banner good"><b>All good.</b> ${p ? `${TB(p.free)} free.` : ""}</div>`}
+      <div class="tiles" style="margin-top:12px">
+        <div class="tile"><div class="v ${f.severity === "bad" ? "bad" : f.severity === "warn" ? "warn" : ""}">${p ? TB(p.free) : "—"}</div><div class="l">free</div></div>
+        <div class="tile"><div class="v ${f.severity === "bad" ? "bad" : f.severity === "warn" ? "warn" : ""}">${f.daysLeft ?? "—"}</div><div class="l">days to full</div></div>
+        <div class="tile"><div class="v ${stuck ? "warn" : ""}">${stuck}</div><div class="l">stuck downloads</div></div>
+        <div class="tile"><div class="v">${leavingN}</div><div class="l">leaving soon</div></div>
+      </div>`;
+    document.getElementById("groups").innerHTML = [storage(m), downloads(m), requests(m), leaving(m), wanted(m), tdarr(m), plex(m), plexHistory(m), drives(m), audit(m)].join("");
+    // jump bar (2026-11-14): one tile per card, a badge when that card has problems / warnings
+    const secs = [...document.querySelectorAll("#groups > section")];
+    const J = [["💾", "Storage", { bad: f.severity === "bad" ? 1 : 0, warn: f.severity === "warn" ? 1 : 0 }], ["⬇️", "Downloads"], ["🙋", "Requests"], ["⏳", "Leaving"], ["🔍", "Wanted"], ["🎞️", "Transcode"],
+      ["▶️", "Plex", { dom: false }], ["👥", "Watching"], ["💽", "Drives", { warn: m.manifest && m.manifest.stale ? 1 : 0 }], ["🩺", "Audit", { warn: m.audit && m.audit.stale ? 1 : 0 }]];
+    familyUI.jumpBar(secs.map((el, n) => ({ el, icon: J[n][0], label: J[n][1], ...(J[n][2] || {}) })));
+    document.getElementById("when").textContent = `Checked ${new Date(m.at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}.`;
+  } catch (e) {
+    familyUI.error(document.getElementById("top"), e, load, { title: "Couldn't load the media snapshot" });
+  }
+}
+load();
+setInterval(load, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# scripts\deploy
+
+- **`run.js` (2026-11-07): the HQ PC deploy in ONE command.** `node scripts\deploy\run.js` pulls `main`, plans against `refs/deployed/main`, then for every affected app runs its own `deploy\deploy.ps1` (tests + restart + health) and checks `/healthz`, the hub last (`nssm restart FamilyHub` + health), the `scripts\new-app` tests and `app-audit.ps1`, and only then records `refs/deployed/main`. It stops at the first failure and records nothing; elevated steps are never run, they are listed for Alex (and then nothing is recorded). `--dry-run` prints what it would do (anywhere; add `--base <ref>` off the HQ PC), `--from "<App>"` resumes after a failure, `--only a,b` does just those apps (a partial run never moves the ref), `--no-pull`. Tested against a fake machine (`test\run.test.js`); the real `powershell` / `nssm` calls were not run in the cloud.
+- `plan.js` (+ `lib.js`, tests in `test\`): read-only; works out what a change involves (see the `/deploy` skill).
+- `rollback.ps1 <App> [-Apply] [-Force] [-NoDeploy]` (OPS-7, 2026-11-04): puts ONE app folder back to the version in `refs/deployed/main` (the last thing deployed on this machine).
+  Dry run by default; `-Apply` restores the tracked files (`git checkout <ref> -- <App>`, and removes tracked files added since) and then runs the app's own `deploy\deploy.ps1`
+  (tests, restart, health check). It never touches `data\`, `.env`, logs, databases or `node_modules` (untracked), refuses when the folder has uncommitted changes (unless `-Force`)
+  and leaves the result staged, not committed: review it and commit "Rollback <App>". **A migration that already ran is not undone**: if the newer code added one, restore the app's
+  `data\backups\` snapshot too. Tested against a throwaway repo (`test\rollback.test.js`). Dashboard, a separate repo, is not covered: `git revert` there.

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timeline · Tech · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin-top: 6px; }
+  .dot.amber { background: var(--warn); } .dot.red { background: var(--bad); }
+  .prob { display: flex; gap: 10px; padding: 12px 14px; align-items: flex-start; }
+  .prob + .prob { border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+  .prob .main { min-width: 0; flex: 1; }
+  .cause { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card-2, rgba(127,127,127,.15)); margin-top: 6px; }
+  .cause.ours { background: color-mix(in srgb, var(--bad) 22%, transparent); }
+  .cause.nightly, .cause.windows { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+  .ev { font-size: 13px; color: var(--faint); margin: 6px 0 0; padding-left: 16px; }
+  .ev li { margin: 2px 0; overflow-wrap: anywhere; }
+  .sub { font-size: 13px; color: var(--faint); overflow-wrap: anywhere; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .when { font-size: 12px; color: var(--faint); margin-top: 10px; }
+  .cfr-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .cfr-row + .cfr-row { border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+  .cfr-big { font-size: 28px; font-weight: 700; }
+  .cfr-big.good { color: var(--good); } .cfr-big.high { color: var(--bad); }
+  details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--faint); font-size: 13px; }
+</style>
+</head>
+<body data-app="tech">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker"><a href="/tech/">Tech</a></div>
+    <h1>Timeline</h1>
+    <p class="lede">Is it me? Every Tech problem of the last two weeks, next to what changed in the 24 hours before it.</p>
+  </header>
+  <div class="filters" role="group" aria-label="Which problems">
+    <button class="btn small" data-show="red" aria-pressed="true">Red only</button>
+    <button class="btn small" data-show="all" aria-pressed="false">Red and amber</button>
+  </div>
+  <div id="top" aria-live="polite"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  <section class="card flush" id="list" hidden></section>
+  <div class="section"><div class="section-head"><h2>Change failure rate</h2></div>
+  <section class="card" id="cfr" aria-live="polite"><div class="skel" style="height:52px"></div></section></div>
+  <p class="when" id="when"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const when = (iso) => new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const hm = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const lasted = (p) => {
+  if (!p.end) return "still open";
+  const m = Math.round((Date.parse(p.end) - Date.parse(p.start)) / 60000);
+  return `${m < 60 ? `${Math.max(m, 1)} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`}${p.end_guess ? " (about: the checks paused)" : ""}`;
+};
+const ago = (p, e) => { const m = Math.round((Date.parse(p.start) - Date.parse(e.at)) / 60000); return m < 60 ? `${m} min before` : `${Math.round(m / 60)} h before`; };
+let SHOW = "red", DATA = null;
+
+function draw() {
+  const list = document.getElementById("list");
+  const probs = DATA.problems.filter((p) => SHOW === "all" || p.colour === "red");
+  const counts = {};
+  for (const p of probs) counts[p.cause.kind] = (counts[p.cause.kind] || 0) + 1;
+  const tally = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${DATA.causes[k]}: ${n}`).join(" · ");
+  document.getElementById("top").innerHTML = probs.length
+    ? `<div class="banner ${counts.ours ? "warn" : "good"}"><b>${probs.length} problem${probs.length === 1 ? "" : "s"} in ${DATA.days} days.</b> ${esc(tally)}</div>`
+    : `<div class="banner good"><b>No ${SHOW === "red" ? "red " : ""}problems in ${DATA.days} days.</b>${DATA.last_run ? "" : " The problem log starts with the next health check."}</div>`;
+  list.hidden = !probs.length;
+  list.innerHTML = probs.map((p) => `<div class="prob"><span class="dot ${esc(p.colour)}"></span><div class="main">
+      <div class="title">${esc(p.row)} <span class="sub">${esc(p.group)}</span></div>
+      <div class="sub">${esc(when(p.start))} · ${esc(lasted(p))}${p.detail ? ` · ${esc(p.detail)}` : ""}</div>
+      <span class="cause ${esc(p.cause.kind)}">Likely: ${esc(p.cause.label)}</span> <span class="sub">${esc(p.cause.why)}</span>
+      ${p.before.length ? `<details><summary>${p.before.length} change${p.before.length === 1 ? "" : "s"} in the 24 h before</summary><ul class="ev">${p.before.map((e) => `<li>${esc(hm(e.at))} (${esc(ago(p, e))}): ${esc(e.title)}${e.apps && e.apps.length ? ` <span class="sub">[${esc(e.apps.join(", "))}]</span>` : ""}</li>`).join("")}</ul></details>` : ""}
+    </div></div>`).join("");
+  document.getElementById("when").textContent = `Sources: ${Object.entries(DATA.sources).map(([k, v]) => `${k} ${v}`).join("; ")}.`;
+}
+async function load() {
+  try {
+    const r = await fetch("/_hub/timeline", { cache: "no-store" });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    DATA = j; draw();
+  } catch (e) { familyUI.error(document.getElementById("top"), e, load, { title: "Couldn't load the timeline" }); }
+}
+// Change failure rate (src/failrate.js): the latest month with enough deploys up top, then each month, then who's behind the trouble.
+function drawRate(j) {
+  const el = document.getElementById("cfr");
+  const pct = (x) => `${Math.round((x.failed / x.deploys) * 100)}%`;
+  const head = j.months.find((m) => m.band !== "not_enough" && !m.partial) || j.months.find((m) => m.band !== "not_enough");
+  const top = head
+    ? `<div class="cfr-big ${esc(head.band)}">${esc(head.rate)}%</div><div class="sub">${esc(head.name)}${head.partial ? " so far" : ""}: ${esc(head.words)}. Professional teams count 0-${esc(j.good_max)}% as good.</div>`
+    : `<div class="title">Not enough yet</div><div class="sub">A month needs ${esc(j.min_deploys)} deploys before its rate means anything.</div>`;
+  const months = j.months.map((m) => `<div class="cfr-row"><span>${esc(m.name)}${m.partial ? " (so far)" : ""}</span><span class="sub">${m.band === "not_enough" ? esc(m.words) : `${esc(m.rate)}% of ${esc(m.deploys)}`}${m.estimated ? " *" : ""}</span></div>`).join("");
+  const who = (title, list) => list.length ? `<div class="sub" style="margin-top:10px"><b>${title}:</b> ${list.map((x) => `${esc(x.name)} ${esc(x.failed)} of ${esc(x.deploys)} (${pct(x)})`).join(" · ")}</div>` : "";
+  el.innerHTML = top + (months ? `<div style="margin-top:10px">${months}</div>` : "")
+    + who("Apps behind most of it", j.apps) + who("By who made the change", j.kinds)
+    + (j.recent_failed.length ? `<details><summary>${j.recent_failed.length} recent deploy${j.recent_failed.length === 1 ? "" : "s"} followed by a problem</summary><ul class="ev">${j.recent_failed.map((r) => `<li>${esc(when(r.deployed_at))}: ${esc(r.title)} <span class="sub">[${esc(r.kind)}] then ${esc(r.problems.map((p) => p.row).join(", "))}</span></li>`).join("")}</ul></details>` : "")
+    + (j.estimated ? `<div class="sub" style="margin-top:8px">* Some deploy times are merge times: the deploy record starts with the next deploy.</div>` : "")
+    + `<div class="sub" style="margin-top:8px">A deploy counts as failed when a problem in an app it changed started within ${esc(j.window_h)} hours. Docs-only changes and internet or power problems don't count.</div>`;
+}
+async function loadRate() {
+  try {
+    const r = await fetch("/_hub/failure-rate", { cache: "no-store" });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    drawRate(j);
+  } catch (e) { familyUI.error(document.getElementById("cfr"), e, loadRate, { title: "Couldn't load the failure rate" }); }
+}
+loadRate();
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-show]"); if (!b) return;
+  SHOW = b.dataset.show;
+  for (const x of document.querySelectorAll("[data-show]")) x.setAttribute("aria-pressed", String(x === b));
+  if (DATA) draw();
+});
+load();
+</script>
+</body>
+</html>

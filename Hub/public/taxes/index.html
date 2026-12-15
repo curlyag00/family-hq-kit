@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tax forms · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  /* The tax documents tracker (2026-12-11, Hub/src/taxes.js). Alex + Sam only (the hub refuses this page to anyone else). */
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+  .stack > * { min-width: 0; }
+  .sum { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; }
+  .sum .n { font: 800 30px/1 var(--display, var(--sans)); }
+  .sum .l { color: var(--faint); font-size: 13px; }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 12px; }
+  .bar > i { display: block; height: 100%; background: var(--good, #2e9d5b); }
+  .forms { list-style: none; margin: 0; padding: 0; }
+  .form { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .form:first-child { border-top: 0; }
+  .form input[type=checkbox] { width: 24px; height: 24px; margin: 2px 0 0; flex: none; }
+  .form .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .form .txt b { display: block; font-weight: 600; }
+  .form .st { font-size: 13px; color: var(--faint); margin-top: 2px; }
+  .form.arrived .st { color: var(--good, #2e9d5b); }
+  .form .st a { color: inherit; }
+  .form .x { flex: none; }
+  .form.mail { flex-wrap: wrap; }
+  .form.mail .txt { flex-basis: 100%; }
+  .add { display: grid; gap: 10px; padding: 12px 14px; }
+  .add input, .add select { min-height: 44px; font: inherit; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface, transparent); color: inherit; width: 100%; box-sizing: border-box; }
+  .add .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .add .two { grid-template-columns: 1fr; } }
+  .msg { font-size: 13px; color: var(--faint); min-height: 1.4em; margin-top: 10px; }
+  .scanrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Family HQ · Alex and Sam</div>
+    <h1 id="head">Tax forms</h1>
+    <p class="lede">The forms we need for the return. Every Monday from January 1 to April 15, Alex's Gmail is checked (read only) and forms that came in are ticked. Tick one by hand any time.</p>
+  </header>
+  <div class="stack" id="body"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const say = (t) => { $("msg").textContent = t; };
+const day = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const CODES = [["W-2", "W-2 (wages)"], ["1099-INT", "1099-INT (interest)"], ["1099-DIV", "1099-DIV / B (dividends, sales)"], ["1099-R", "1099-R (retirement)"],
+  ["1099-SA", "1099-SA (HSA)"], ["5498-SA", "5498-SA (HSA, May)"], ["5498", "5498 (IRA, May)"], ["1098", "1098 (mortgage)"], ["RRB-1099", "RRB-1099"],
+  ["property", "Property tax statement"], ["charity", "Charitable receipt"], ["other", "Other"]];
+
+async function call(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, credentials: "same-origin" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+function formRow(f) {
+  const li = el("li", "form" + (f.state === "arrived" ? " arrived" : ""));
+  const cb = el("input"); cb.type = "checkbox"; cb.checked = f.state === "arrived"; cb.setAttribute("aria-label", `${f.label}: arrived`);
+  cb.onchange = () => act("POST", `/_hub/taxes/forms/${f.id}`, { state: cb.checked ? "arrived" : "waiting" }, cb.checked ? "Ticked." : "Back to waiting.");
+  const t = el("div", "txt"); t.append(el("b", null, f.label));
+  const st = el("div", "st");
+  if (f.state === "arrived") {
+    st.append(`Arrived ${f.arrived_on ? day(f.arrived_on) : ""}${f.how === "hand" ? " (ticked by hand)" : ""}`);
+    if (f.email && f.email.view_url) { st.append(" · "); const a = el("a", null, "open the email"); a.href = f.email.view_url; a.target = "_blank"; a.rel = "noopener"; st.append(a); }
+  } else st.append("Waiting");
+  t.append(st);
+  const x = el("button", "btn small x", "Remove"); x.type = "button";
+  x.onclick = () => { if (x.classList.contains("armed")) act("DELETE", `/_hub/taxes/forms/${f.id}`, null, "Removed."); else { x.classList.add("armed"); x.textContent = "Sure?"; } };
+  li.append(cb, t, x);
+  return li;
+}
+
+function render(d) {
+  $("head").textContent = `Tax forms for ${d.year}`;
+  const body = $("body"); body.textContent = "";
+  const arrived = d.total - d.left;
+  const sum = el("div", "card");
+  const s = el("div", "sum");
+  for (const [n, l] of [[arrived, "arrived"], [d.left, "waiting"]]) { const b = el("div"); b.append(el("div", "n", String(n)), el("div", "l", l)); s.append(b); }
+  sum.append(s);
+  const bar = el("div", "bar"); const i = el("i"); i.style.width = d.total ? `${Math.round(100 * arrived / d.total)}%` : "0"; bar.append(i); sum.append(bar);
+  const sr = el("div", "scanrow"); sr.style.marginTop = "12px";
+  const sc = d.scan;
+  sr.append(el("span", "card-sub", sc.in_progress ? "Checking Gmail now..." : sc.manual ? "A check is queued (within about 10 minutes)." :
+    sc.last_error ? `Last check failed: ${sc.last_error}` : sc.last_ok_at ? `Last checked ${day(sc.last_ok_at.slice(0, 10))}.` : `Weekly checks start ${day(d.season.start)}.`));
+  const now = el("button", "btn small", "Check Gmail now"); now.type = "button";
+  now.onclick = () => act("POST", "/_hub/taxes/scan-now", {}, "Queued: the check runs within about 10 minutes and uses one of Alex's Ask questions.");
+  sr.append(now); sum.append(sr);
+  body.append(sum);
+
+  const list = el("div", "card flush"); const ul = el("ul", "forms");
+  const order = [...d.forms].sort((a, b) => (a.state === b.state ? 0 : a.state === "waiting" ? -1 : 1));
+  order.forEach((f) => ul.append(formRow(f)));
+  if (!d.forms.length) ul.append(el("li", "form", "No forms on the list."));
+  list.append(ul); body.append(list);
+
+  if (d.unsorted.length) {
+    const u = el("div", "card"); u.append(el("h2", null, "Other tax emails"), el("p", "card-sub", "These look like tax forms but did not match anything on the list."));
+    const ul2 = el("ul", "forms");
+    for (const m of d.unsorted) {
+      const li = el("li", "form mail"); const t = el("div", "txt"); t.append(el("b", null, m.subject || "(no subject)"));
+      const st = el("div", "st", `${m.from} · ${day(m.date)}`); if (m.view_url) { st.append(" · "); const a = el("a", null, "open"); a.href = m.view_url; a.target = "_blank"; a.rel = "noopener"; st.append(a); }
+      t.append(st);
+      const add = el("button", "btn small", "Add as a form"); add.type = "button"; add.onclick = () => act("POST", `/_hub/taxes/unsorted/${m.id}/add`, {}, "Added as an arrived form.");
+      const no = el("button", "btn small", "Not a form"); no.type = "button"; no.onclick = () => act("POST", `/_hub/taxes/unsorted/${m.id}/dismiss`, {}, "Dismissed.");
+      li.append(t, add, no); ul2.append(li);
+    }
+    u.append(ul2); body.append(u);
+  }
+
+  const a = el("details", "card"); a.append(el("summary", null, "Add a form"));
+  const f = el("form", "add");
+  const name = el("input"); name.placeholder = "Name, e.g. 1099-INT: Credit union"; name.maxLength = 80; name.required = true; name.setAttribute("aria-label", "Form name");
+  const code = el("select"); code.setAttribute("aria-label", "Kind of form"); for (const [v, l] of CODES) { const o = el("option", null, l); o.value = v; code.append(o); }
+  const sender = el("input"); sender.placeholder = "Sender's domain, e.g. mycu.org (optional)"; sender.maxLength = 60; sender.setAttribute("aria-label", "Sender's email domain");
+  const two = el("div", "two"); two.append(code, sender);
+  const go = el("button", "btn primary", "Add"); go.type = "submit";
+  f.append(name, two, go);
+  f.onsubmit = (e) => { e.preventDefault(); act("POST", "/_hub/taxes/forms", { label: name.value, code: code.value, senders: sender.value ? [sender.value] : [] }, "Added."); };
+  a.append(f); body.append(a);
+  body.append(el("p", "card-sub", "Only the form, the date and a link to the email are kept: never an amount, never the document. When every form is in, Alex and Sam get one notification."));
+}
+
+async function act(method, url, body, done) {
+  try { await call(method, url, body); say(done); await load(); } catch (e) { say(e.message); }
+}
+async function load() {
+  try { render(await call("GET", "/_hub/taxes")); } catch (e) { $("body").innerHTML = ""; const c = el("div", "card state-error", `Could not load the list: ${e.message}`); $("body").append(c); }
+}
+load();
+</script>
+</body>
+</html>

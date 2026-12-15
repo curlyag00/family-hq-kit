@@ -1,0 +1,55 @@
+/* Chores's own layer, after the shared family.css. Use tokens (var(--surface)), never raw hex. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.section-gap { margin-top: 22px; }
+.job { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.job .grow { min-width: 160px; }
+.job .pay { font: 800 18px var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.job .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.job.dim .title { color: var(--muted); }
+.kidline { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.edit-row { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.edit-row:last-child { border-bottom: 0; }
+.edit-fields { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.edit-fields input[type=text] { flex: 1 1 180px; min-width: 0; }
+.edit-fields input[type=number] { width: 118px; }
+.edit-fields label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.addform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.addform input[type=text] { flex: 1 1 180px; min-width: 0; }
+.addform input[type=number] { width: 100px; }
+.paycard .big { font: 800 28px var(--display); font-variant-numeric: tabular-nums; }
+.jarbox { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.jarbox .big { font: 800 28px var(--display); font-variant-numeric: tabular-nums; }
+.payday { margin-top: 4px; font-weight: 700; color: var(--accent); }
+.rings { list-style: none; margin: 0; padding: 0; }
+.ringrow { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ringrow:last-child { border-bottom: 0; }
+.ring, .jar { flex: none; }
+
+/* CH2-6 / CH2-7 (2026-11-12): family goal bars, badges, fairness months */
+.grow-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+.grow-row > span:first-child { width: 70px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow-row .n { flex: none; min-width: 3.4em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.gbar { flex: 1; min-width: 40px; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.gbar i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+.badges { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 8px; }
+.badge { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 8px 10px; color: var(--faint); }
+.badge b { display: block; font-size: 14px; } .badge span { font-size: 12.5px; }
+.badge.on { border-style: solid; border-color: var(--accent); color: var(--ink); }
+.fmonths { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.fmonth { font-weight: 700; }
+/* Kids loop (CH-2, 2026-12-02): earnings, streak, savings goal */
+.loopcard .streak { font-weight: 700; margin-bottom: 8px; }
+.loopcard .goal { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.loopcard .goalbtns { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.loopcard .goalform { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.loopcard .goalform input[type=text] { flex: 1 1 10em; min-width: 0; }
+
+/* Visual polish v3 (2026-12-05): headline card, chore tiles (playful for kids) */
+.hero-btns { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.kidhero .jar { width: 64px; height: 80px; }
+.chore-grid { margin-top: 0; }
+.chore-grid .v3-band { height: 84px; }
+.chore-grid .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 8px; }
+details.v3-more > .card { margin-top: 6px; }
+.v3-cols > div > :first-child { margin-top: 0; }
+.pausebanner{margin-bottom:12px}

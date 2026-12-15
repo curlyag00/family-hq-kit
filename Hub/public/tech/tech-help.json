@@ -1,0 +1,11 @@
+[
+  { "detail": "^(no data yet|.+ old) \\(limit ", "fix": "Data freshness: this source has not updated within its usual rhythm. Open the app and look at its own row on this page (a failed pull, a missing key, or a test nobody has logged). Hand-entered ones clear when someone logs a new reading." },
+  { "name": "^Grades report quality", "fix": "Open a student page in Grades as a parent and check the grades look right. The warning clears when no report has parser warnings for 30 days." },
+  { "name": "^Off-site copy", "fix": "Open C:/logs/offsite-backup.log and read the last lines. If the copy itself says it finished, only the clean-up step failed; rerun scripts/backup-offsite.ps1 from an elevated shell." },
+  { "name": "^Backup read-back", "fix": "It runs Sundays at 07:30 (task ResticCheck). If this is still not set up after a Sunday, run scripts/restic-check.ps1 from an elevated shell, then look at the task in Task Scheduler." },
+  { "detail": "^behind:", "fix": "A newer version is out. It is optional: update when it suits you, by hand, as the note in that app's section of the docs says." },
+  { "detail": "(^|\\b)(down|not running|stopped)\\b", "fix": "Restart the service from an elevated shell (nssm restart <name>), then read its log in C:/logs. If it comes back down, the log's last lines say why." },
+  { "name": "disk|pool|free space|drive", "fix": "Check free space and the drives on the Media page. Free space with the Maintainerr leaving-soon list, or add a drive." },
+  { "name": "UPS|battery", "fix": "Check the UPS cable and the battery on the unit itself. On battery means mains power is out: the HQ PC shuts down on its own when it runs low." },
+  { "name": "certificate|expires|renew", "fix": "Renew it before the date shown under Coming up. The docs for that item say where." }
+]

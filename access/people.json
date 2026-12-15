@@ -1,0 +1,41 @@
+{
+  "_note": "WHO IS WHO, the one place (a made-up sample family: change these to your own). level: private = the owner only, adult = both parents, kid = family level. A kid's name is how the apps greet them. Read on every request (no restart). Docs: docs/INSTALL.md.",
+  "people": [
+    {
+      "email": "alex@example.com",
+      "name": "Alex",
+      "level": "private"
+    },
+    {
+      "email": "sam@example.com",
+      "name": "Sam",
+      "level": "adult"
+    },
+    {
+      "email": "zoe@example.com",
+      "name": "Zoe",
+      "level": "kid"
+    },
+    {
+      "email": "max@example.com",
+      "name": "Max",
+      "level": "kid"
+    },
+    {
+      "email": "lily@example.com",
+      "name": "Lily",
+      "level": "kid"
+    }
+  ],
+  "_extended_note": "EXTENDED FAMILY: { email, name } only, no level. They see ONLY the apps with extended: true in Hub/src/apps.js and never appear in the household lists above.",
+  "extended": [
+    {
+      "email": "theo@example.com",
+      "name": "Theo"
+    },
+    {
+      "email": "ben@example.com",
+      "name": "Ben"
+    }
+  ]
+}

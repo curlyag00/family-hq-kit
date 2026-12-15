@@ -1,0 +1,28 @@
+{
+  "app": "{{KEY}}",
+  "about": "{{BLURB}}",
+  "tools": [
+    {
+      "name": "summary",
+      "description": "How many items {{NAME}} holds and the newest one.",
+      "method": "GET",
+      "path": "/api/summary",
+      "risk": "read"
+    },
+    {
+      "name": "changes",
+      "description": "What changed in {{NAME}} since a date, newest first, with who did it. Use it for 'what's new' or 'what changed' questions about this app.",
+      "method": "GET",
+      "path": "/api/changes",
+      "risk": "read",
+      "params": { "type": "object", "properties": { "since": { "type": "string", "description": "Start date, YYYY-MM-DD" } }, "required": ["since"] }
+    },
+    {
+      "name": "items",
+      "description": "Every item in {{NAME}}, newest first, with who added it and when.",
+      "method": "GET",
+      "path": "/api/items",
+      "risk": "read"
+    }
+  ]
+}

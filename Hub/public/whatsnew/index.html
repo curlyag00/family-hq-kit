@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What's new · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .stack { display: grid; gap: 14px; margin-top: 14px; }
+  .day { font-size: 13px; color: var(--faint); margin: 10px 0 0; }
+  .item { padding: 12px 14px; border-top: 1px solid var(--line, #2a3446); }
+  .item:first-child { border-top: 0; }
+  .item b { display: block; }
+  .item span { display: block; color: var(--muted, inherit); margin-top: 2px; }
+  .try { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Family HQ</div>
+    <h1>What's new</h1>
+    <p class="lede">Everything that has changed, newest first, including things you already dismissed on the home page.</p>
+  </header>
+  <div class="stack" id="body"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const nice = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+(async () => {
+  const body = $("body");
+  try {
+    const r = await fetch("/_hub/whatsnew/all", { credentials: "same-origin" });
+    if (!r.ok) throw new Error(r.status);
+    const items = (await r.json()).items || [];
+    body.textContent = "";
+    if (!items.length) { body.appendChild(el("div", "card", "Nothing yet.")); return; }
+    let card = null, last = null;
+    for (const i of items) {
+      if (i.date !== last) { last = i.date; body.appendChild(el("p", "day", nice(i.date))); card = el("div", "card flush"); body.appendChild(card); }
+      const row = el("div", "item");
+      row.appendChild(el("b", null, i.title));
+      row.appendChild(el("span", null, i.text));
+      if (i.link) { const a = el("a", "try", "Try it"); a.href = i.link; row.appendChild(a); }
+      card.appendChild(row);
+    }
+  } catch (e) { body.textContent = ""; body.appendChild(el("div", "card", "Could not load the list. Reload to try again.")); }
+})();
+</script>
+</body>
+</html>

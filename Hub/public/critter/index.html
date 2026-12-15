@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What I grew into · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<style>
+  /* The house critter's year (2026-12-13, src/critter.js): twelve months of what it ate, then what it grew into. No people, ever. */
+  body { margin: 0; }
+  .cy-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+    border-bottom: 1px solid var(--line); background: var(--bg); }
+  .cy-top b { flex: 1; font-family: var(--display, var(--sans)); font-size: 18px; }
+  .cy-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 28px; color: var(--muted); text-decoration: none; }
+  .cy-body { padding: 16px; display: grid; gap: 12px; max-width: 520px; margin: 0 auto; box-sizing: border-box; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .cy-card { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: var(--surface); }
+  .cy-card .cy-pic { flex: none; width: 72px; height: 60px; }
+  .cy-card b { display: block; font-size: 16px; }
+  .cy-card span { color: var(--muted); font-size: 14px; }
+  .cy-end { flex-direction: column; text-align: center; background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .cy-end .cy-pic { width: 160px; height: 134px; }
+  .cy-end span { color: inherit; opacity: .92; }
+  .cy-end b { font: 800 24px/1.2 var(--display, var(--sans)); }
+</style>
+</head>
+<body data-app="hub">
+<div role="main">
+  <div class="cy-top"><b id="head">What I grew into</b><a class="cy-x" href="/" aria-label="Close">×</a></div>
+  <div class="cy-body" id="body"><div class="cy-card"><span>Loading…</span></div></div>
+</div>
+<script src="/home-core.js"></script>
+<script src="critter.js"></script>
+</body>
+</html>

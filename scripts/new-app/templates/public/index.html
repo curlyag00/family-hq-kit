@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{NAME}}</title>
+<meta name="description" content="{{BLURB}}">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b1220">
+<!-- Relative URLs only (the hub strips the /{{KEY}}/ prefix). See C:\Apps\shared\STYLE.md. -->
+<script src="_shared/theme.js"></script>
+<link rel="stylesheet" href="_shared/family.css">
+<link rel="stylesheet" href="styles.css">
+<script src="_shared/nav.js" defer></script>
+</head>
+<body data-app="{{KEY}}">
+<div class="wrap">
+  <!-- More than one section? Add the standard tab bar HERE, above the header (shared/STYLE.md, "Tabs"):
+  <nav class="subtabs icons" aria-label="{{NAME}} sections"><a class="on" href="#one"><span class="ic" aria-hidden="true">📋</span><span class="lb">One</span></a></nav> -->
+  <header class="page-head">
+    <div class="kicker">{{NAME}}</div>
+    <h1>{{NAME}}</h1>
+    <p class="lede">{{BLURB}}</p>
+  </header>
+
+  <form class="card add" id="addForm" autocomplete="off">
+    <label for="addText" class="sr-only">New item</label>
+    <input type="text" id="addText" maxlength="120" placeholder="Add something…" enterkeyhint="done">
+    <button type="submit" class="btn primary">Add</button>
+  </form>
+
+  <main id="list" aria-live="polite"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="_shared/ui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "_note": "Signed viewer (CR-8, 2026-12-07; read by access\\viewer.js and viewer.py, re-read on change, last good copy kept). mode: off | report | enforce, for every app not named in modes. report = the app uses the plain email header and counts ok / unsigned / bad in its data\\viewer-report.json (Tech row 'Signed viewer'). enforce = an unsigned or bad viewer is treated as no viewer. Step 3 (2026-12-14): every app counts in report; Grades, Tracks and Binder enforce (CR-9, since 2026-12-14). Rollback for one app: set its line in modes to report (no restart). Enforce another app only after its own counts show 0 bad for 7 days.",
+  "mode": "report",
+  "modes": {
+    "grades": "enforce",
+    "tracks": "enforce",
+    "binder": "enforce"
+  }
+}

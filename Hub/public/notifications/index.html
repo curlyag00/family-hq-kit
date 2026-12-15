@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notifications · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line, #2a3446); }
+  .row:first-child { border-top: 0; }
+  select, input[type=time] { min-height: 44px; font: inherit; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line, #2a3446); background: var(--surface, transparent); color: inherit; }
+  .times { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 6px 14px 14px; }
+  .times label { display: flex; align-items: center; gap: 8px; }
+  .msg { font-size: 13px; color: var(--faint); min-height: 1.4em; margin-top: 10px; }
+  .stack { display: grid; gap: 14px; margin-top: 14px; }
+  .check { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; min-height: 44px; }
+  .act { display: grid; gap: 0; }
+  .act .it { padding: 10px 14px; border-top: 1px solid var(--line, #2a3446); }
+  .act .it b { display: block; } .act .it span { font-size: 13px; color: var(--faint); }
+  .check input { width: 22px; height: 22px; }
+  .from { display: block; font-size: 12px; color: var(--faint); }
+  .kind { padding: 10px 14px; border-top: 1px solid var(--line, #2a3446); }
+  .kind .kname b { display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chips .chip { font-size: 14px; }   /* the shared chip: 34px tall with its 44px hit area (family.css) */
+  .chips .chip.on { font-weight: 600; }
+  .chips .chip.on::before { content: "\2713  "; }
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Family HQ</div>
+    <h1>Notifications</h1>
+    <p class="lede">What buzzes your phone, and when. Urgent things (power out, a service down, a missed check-in) always come through.</p>
+  </header>
+  <div class="card" id="blocked" hidden role="alert"><h2>Notifications are blocked on this phone</h2><p class="card-sub">Family HQ cannot show anything until you allow them in Android's settings.</p><button type="button" class="btn primary" id="openSettings" style="margin-top:10px">Open settings</button></div>
+  <div class="stack" id="body"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const MODES = [["on", "Notify me"], ["summary", "Daily summary only"], ["off", "Off"]];
+const say = (t) => { $("msg").textContent = t; };
+// AN2-2: the Android app tells the page whether this phone will show notifications (permission off, or blocked for the app in Settings).
+function showBlocked(state) { $("blocked").hidden = state !== "blocked"; }
+$("openSettings").onclick = () => { try { window.ParkerApp.openNotificationSettings(); } catch (e) { say("Open Android Settings > Apps > Family HQ > Notifications."); } };
+showBlocked(window.ParkerAppNotifications);
+window.addEventListener("smithapp-notifications", (e) => showBlocked(e.detail));
+let data = null;
+
+async function save(patch) {
+  say("Saving...");
+  try {
+    const r = await fetch("/_hub/notify/settings", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    data = j; say("Saved."); draw();
+  } catch (e) { say("Could not save: " + e.message); }
+}
+
+function draw() {
+  const body = $("body"); body.textContent = "";
+  const q = el("div", "card flush");
+  q.appendChild(el("h2", null, "Quiet hours"));
+  const sub = el("p", "card-sub", "During quiet hours, non-urgent notifications are held and delivered together when quiet hours end. Central time.");
+  sub.style.padding = "0 14px"; q.appendChild(sub);
+  const chk = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.checked = data.quiet.on;
+  cb.onchange = () => save({ quiet: { on: cb.checked } });
+  chk.appendChild(cb); chk.appendChild(el("span", null, "Use quiet hours")); q.appendChild(chk);
+  const times = el("div", "times");
+  for (const [k, label] of [["start", "From"], ["end", "Until"]]) {
+    const l = el("label"); l.appendChild(el("span", null, label));
+    const i = el("input"); i.type = "time"; i.value = data.quiet[k]; i.disabled = !data.quiet.on;
+    i.onchange = () => i.value && save({ quiet: { [k]: i.value } });
+    l.appendChild(i); times.appendChild(l);
+  }
+  q.appendChild(times);
+  // HB-7: opt-in overnight digest (default off). One push instead of up to three plus a "while you were away" one.
+  const dchk = el("label", "check"); const dcb = el("input"); dcb.type = "checkbox"; dcb.checked = !!data.digest;
+  dcb.onchange = () => save({ digest: dcb.checked });
+  dchk.appendChild(dcb); dchk.appendChild(el("span", null, "One overnight digest when quiet hours end")); q.appendChild(dchk);
+  const dsub = el("p", "card-sub", data.digest_paused ? "The digest is switched off for the whole house right now, so held notifications arrive the usual way." : "Instead of several separate notifications, you get one: how many came in overnight and the first three.");
+  dsub.style.padding = "0 14px 8px"; q.appendChild(dsub);
+  body.appendChild(q);
+
+  const a = el("div", "card flush");
+  a.appendChild(el("h2", null, "Apps"));
+  const s2 = el("p", "card-sub", "Pick how each app reaches you. The daily summary arrives at " + data.summary_at.replace(/^0/, "") + " a.m. One summary a day, not one buzz per event.");
+  s2.style.padding = "0 14px 8px"; a.appendChild(s2);
+  for (const app of data.apps) {
+    const row = el("div", "row"); row.appendChild(el("span", null, app.name));
+    const sel = el("select"); sel.setAttribute("aria-label", app.name + " notifications");
+    for (const [v, t] of MODES) { const o = el("option", null, t); o.value = v; if (v === app.mode) o.selected = true; sel.appendChild(o); }
+    sel.onchange = () => save({ apps: { [app.key]: sel.value } });
+    row.appendChild(sel); a.appendChild(row);
+  }
+  body.appendChild(a);
+
+  // 2026-12-02: alerts Alex sends this person (alert kinds; Alex picks who gets them in the grid below). Mute only, never un-mute.
+  if (data.kinds && data.kinds.length) {
+    const k = el("div", "card flush");
+    k.appendChild(el("h2", null, "Alerts sent to you"));
+    const s3 = el("p", "card-sub", "Alex picks who gets these. You can switch one off or get it in the daily summary; urgent ones always come through.");
+    s3.style.padding = "0 14px 8px"; k.appendChild(s3);
+    for (const kind of data.kinds) {
+      const row = el("div", "row"); const lab = el("span"); lab.appendChild(el("span", null, kind.name));
+      const from = el("small", "from", kind.from); lab.appendChild(from); row.appendChild(lab);
+      const sel = el("select"); sel.setAttribute("aria-label", kind.name + " alerts");
+      for (const [v, t] of MODES) { const o = el("option", null, t); o.value = v; if (v === kind.mode) o.selected = true; sel.appendChild(o); }
+      sel.onchange = () => save({ kinds: { [kind.key]: sel.value } });
+      row.appendChild(sel); k.appendChild(row);
+    }
+    body.appendChild(k);
+  }
+  if (grid) drawGrid(body);
+
+  const t = el("div", "card");
+  t.appendChild(el("h2", null, "Your phone"));
+  t.appendChild(el("p", "card-sub", data.phones ? `${data.phones} phone${data.phones === 1 ? "" : "s"} signed in to the Family HQ app.` : "No phone is signed in to the Family HQ app yet, so nothing can be delivered."));
+  const b = el("button", "btn", "Send a test notification"); b.type = "button"; b.style.marginTop = "10px"; b.disabled = !data.phones;
+  b.onclick = async () => {
+    say("Sending...");
+    try { const r = await (await fetch("/_hub/notify/test", { method: "POST", credentials: "same-origin" })).json(); say(r.sent ? "Sent." : "Nothing was delivered" + (r.skipped || r.error ? ` (${r.skipped || r.error})` : "") + "."); }
+    catch { say("Could not send."); }
+  };
+  t.appendChild(b); body.appendChild(t);
+  drawActivity(body);
+}
+
+// 2026-12-02: Alex only. Who gets which alert: one block per alert kind, a toggle per household person. GET answers 403 for anyone else,
+// so the card simply never appears for them. Default is Alex only; a kind always keeps at least one person (the hub refuses otherwise).
+let grid = null;
+async function loadGrid() {
+  try { const r = await fetch("/_hub/notify/routes", { credentials: "same-origin" }); if (r.ok) grid = await r.json(); } catch { grid = null; }
+}
+async function setRoute(kind, email, on) {
+  say("Saving...");
+  try {
+    const r = await fetch("/_hub/notify/routes", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, email, on }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    grid = j;
+    const s = await fetch("/_hub/notify/settings", { credentials: "same-origin" }); if (s.ok) data = await s.json();
+    say("Saved."); draw();
+  } catch (e) { say("Could not save: " + e.message); }
+}
+function drawGrid(body) {
+  const c = el("div", "card flush"); c.id = "grid";
+  c.appendChild(el("h2", null, "Who gets which alert"));
+  const s = el("p", "card-sub", "Only you see this. Tick who each alert goes to; everyone ticked still has their own quiet hours and can switch an alert off for themselves. Someone needs the Family HQ app on their phone to get anything.");
+  s.style.padding = "0 14px 8px"; c.appendChild(s);
+  for (const k of grid.kinds) {
+    const blk = el("div", "kind");
+    const lab = el("div", "kname"); lab.appendChild(el("b", null, k.name)); lab.appendChild(el("small", "from", k.from)); blk.appendChild(lab);
+    const chips = el("div", "chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", k.name);
+    for (const p of grid.people) {
+      const on = k.to.includes(p.email);
+      const b = el("button", "chip" + (on ? " on" : ""), p.name); b.type = "button";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.onclick = () => setRoute(k.key, p.email, !on);
+      chips.appendChild(b);
+    }
+    blk.appendChild(chips); c.appendChild(blk);
+  }
+  body.appendChild(c);
+}
+
+// HB2-8: the last 30 days of this person's event feed, filterable by app. Opening it marks everything read (the count on the Hub pill).
+let acts = null, appFilter = "";
+async function drawActivity(body) {
+  const card = el("div", "card flush"); card.id = "activity";
+  card.appendChild(el("h2", null, "Recent activity"));
+  body.appendChild(card);
+  if (!acts) {
+    try { acts = (await (await fetch("/_hub/events?days=30&limit=100", { credentials: "same-origin" })).json()).events || []; fetch("/_hub/events/read", { method: "POST", credentials: "same-origin" }).catch(() => {}); }
+    catch { card.appendChild(el("p", "card-sub", "Could not load the activity list.")); return; }
+  }
+  const apps = [...new Set(acts.map((x) => x.app))].sort();
+  const sel = el("select"); sel.setAttribute("aria-label", "Filter by app");
+  for (const a of [""].concat(apps)) { const o = el("option", null, a || "All apps"); o.value = a; sel.appendChild(o); }
+  sel.value = appFilter;
+  const bar = el("div", "times"); bar.appendChild(sel); card.appendChild(bar);
+  const list = el("div", "act"); card.appendChild(list);
+  const when = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  function fill() {
+    list.textContent = "";
+    const rows = acts.filter((x) => !appFilter || x.app === appFilter);
+    if (!rows.length) { list.appendChild(el("p", "card-sub", "Nothing in the last 30 days.")); return; }
+    for (const x of rows) {
+      const it = el("div", "it"); const t = el("b"); if (x.link) { const a = el("a", null, x.what); a.href = x.link; t.appendChild(a); } else t.textContent = x.what;
+      it.appendChild(t); it.appendChild(el("span", null, `${x.app} · ${when(x.at)}`)); list.appendChild(it);
+    }
+  }
+  sel.onchange = () => { appFilter = sel.value; fill(); };
+  fill();
+}
+
+(async () => {
+  try {
+    const r = await fetch("/_hub/notify/settings", { credentials: "same-origin" });
+    if (r.status === 403) { $("body").textContent = ""; $("body").appendChild(el("div", "card", "Sign in with a family account to change notifications.")); return; }
+    data = await r.json(); await loadGrid(); draw();
+  } catch { $("body").textContent = ""; $("body").appendChild(el("div", "card", "Could not load your settings. Reload to try again.")); }
+})();
+</script>
+</body>
+</html>

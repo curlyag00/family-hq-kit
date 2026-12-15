@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House in 3D</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="_shared/theme.js"></script>
+<link rel="stylesheet" href="_shared/family.css">
+<link rel="stylesheet" href="styles.css">
+<script src="_shared/nav.js" defer></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<style>
+  .plan svg { width: 100%; height: auto; max-height: 60vh; touch-action: manipulation; }
+  .plan .room rect { fill: var(--surface-2, #1b2436); stroke: var(--border, #334); stroke-width: .08; }
+  .plan .room.scanned rect { fill: color-mix(in srgb, var(--accent, #4c8dff) 35%, transparent); cursor: pointer; }
+  .plan .room text { font-size: 1px; fill: currentColor; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+  .plan .room text.yr { font-size: .8px; opacity: .75; }
+  #viewer { position: relative; width: 100%; height: min(70vh, 640px); border-radius: 12px; overflow: hidden; background: #000; touch-action: none; }
+  #viewer canvas { width: 100%; height: 100%; display: block; }
+  #viewer .hud { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #viewer .hud .msg { flex: 1 1 100%; background: rgba(0,0,0,.6); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 14px; }
+  #viewer .pin { position: absolute; transform: translate(-50%, -100%); background: var(--accent, #4c8dff); color: #fff; border-radius: 10px;
+    padding: 2px 8px; font-size: 13px; white-space: nowrap; text-decoration: none; }
+  .years input[type=range] { width: 100%; }
+  .cmp { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 800px) { .cmp { grid-template-columns: 1fr 1fr; } }
+  .cmp figure { margin: 0; }
+  .cmp figcaption { font-weight: 600; margin-bottom: 4px; }
+  .cmp-view { position: relative; height: 46vh; min-height: 260px; border-radius: 12px; overflow: hidden; background: #111; touch-action: none; }
+  .cmp-view canvas { width: 100%; height: 100%; display: block; }
+  .cmp-view .msg { position: absolute; left: 8px; bottom: 8px; color: #fff; font-size: .85rem; text-shadow: 0 1px 2px #000; }
+  .vids li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+</style>
+</head>
+<body data-app="house">
+<nav class="subtabs icons" aria-label="House sections">
+  <a href="./#today"><span class="ic" aria-hidden="true">📅</span><span class="lb">Today</span></a>
+  <a href="./#things"><span class="ic" aria-hidden="true">🛋️</span><span class="lb">Things</span></a>
+  <a href="3d.html" class="on"><span class="ic" aria-hidden="true">🧊</span><span class="lb">3D</span></a>
+  <a href="scan-help.html"><span class="ic" aria-hidden="true">📱</span><span class="lb">How to scan</span></a>
+</nav>
+<div class="wrap wide">
+  <header class="page-head">
+    <div class="kicker">House</div>
+    <h1>The house in 3D</h1>
+  </header>
+  <main id="view" tabindex="-1">
+    <section id="week" class="banner"></section>
+    <section id="plan" class="plan stack"></section>
+    <section id="room" class="stack" hidden>
+      <div class="section-head"><h2 id="room-name"></h2><button class="btn" id="back">Floor plan</button></div>
+      <div class="years card" id="years"></div>
+      <div id="viewer" aria-label="3D scan"><div class="hud"><div class="msg" id="msg">Loading the scan…</div></div></div>
+      <div class="toolbar" id="tools"></div>
+      <ul class="list" id="pins"></ul>
+    </section>
+    <section id="add" class="card stack" hidden></section>
+    <section id="videos" class="card stack" hidden></section>
+    <section id="compare" class="stack" hidden>
+      <div class="section-head"><h2 id="cmp-name"></h2><button class="btn" id="cmp-back">Floor plan</button></div>
+      <div class="cmp">
+        <figure><figcaption>From the phone (Scaniverse)</figcaption><div class="cmp-view" id="cmp-a"></div></figure>
+        <figure><figcaption>Trained on the desktop</figcaption><div class="cmp-view" id="cmp-b"></div></figure>
+      </div>
+      <div class="toolbar" id="cmp-tools"></div>
+    </section>
+  </main>
+</div>
+<script src="_shared/ui.js"></script>
+<script src="scans-rules.js"></script>
+<script type="module" src="3d.js"></script>
+</body>
+</html>

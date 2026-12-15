@@ -1,0 +1,20 @@
+{
+  "name": "house",
+  "version": "0.1.0",
+  "description": "House: home upkeep schedule, appliance register and remodel budget for the Parker household.",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@sparkjsdev/spark": "^2.4.0",
+    "better-sqlite3": "^13.0.3",
+    "express": "^5.3.0",
+    "three": "^0.187.0"
+  }
+}

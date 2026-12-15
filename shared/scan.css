@@ -1,0 +1,20 @@
+/* The continuous barcode scanner (shared/barcode.js): Recipes and the Games shelf. Flash classes are scan-ok / scan-ask (never .hit: a Games trap). */
+.scan-box { position: relative; border-radius: var(--r-md); overflow: hidden; background: #000; aspect-ratio: 4 / 3; max-height: 42vh; width: 100%; }
+.scan-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-aim { position: absolute; left: 12%; right: 12%; top: 38%; bottom: 38%; border: 2px solid var(--accent); border-radius: 8px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .25); }
+.scan-box::after { content: ""; position: absolute; inset: 0; border: 6px solid transparent; border-radius: inherit; pointer-events: none; }
+.scan-box.scan-ok::after { animation: scanHit .5s; }
+.scan-box.scan-ask::after { animation: scanMiss .5s; }
+@keyframes scanHit { 0% { border-color: var(--good); } 100% { border-color: transparent; } }
+@keyframes scanMiss { 0% { border-color: var(--warn); } 100% { border-color: transparent; } }
+.scan-last { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .65); color: #fff; font-weight: 600; font-size: 14px; }
+.scan-torch { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .55); font-size: 20px; cursor: pointer; }
+.scan-torch[aria-pressed="true"] { background: var(--warn); }
+.scan-zone { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.scan-more { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.scan-head { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; }
+.scan-row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.scan-row .rec { flex: 1; padding: 6px 0; }
+.scan-row.unknown .title { color: var(--warn); }
+.scan-edit { display: flex; gap: 6px; flex: 1; align-items: center; padding: 6px 0; }
+.scan-edit input { flex: 1; min-width: 0; }

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Tracked pre-commit hook (2026-12-02). Enabled per checkout with:  git config core.hooksPath scripts/githooks
+# Refuses (see check-staged.js): staged added lines with backspace / bell / vertical tab / form feed / a mid-line CR,
+# a forbidden file (.env, data/, a database, scripts/keys/, ...) and an added line that looks like a secret (CR-14, 2026-12-08).
+# If node cannot be found the checks are skipped with a warning (it never blocks a commit for that reason).
+dir=$(dirname "$0")
+if command -v node >/dev/null 2>&1; then
+  exec node "$dir/check-staged.js"
+elif [ -x /c/nvm4w/nodejs/node.exe ]; then
+  exec /c/nvm4w/nodejs/node.exe "$dir/check-staged.js"
+else
+  echo "pre-commit: node not found; pre-commit checks skipped" >&2
+  exit 0
+fi

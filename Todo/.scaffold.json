@@ -1,0 +1,10 @@
+{
+  "scaffolded": "2026-10-31",
+  "name": "Todo",
+  "key": "todo",
+  "service": "Todo",
+  "port": 7803,
+  "accent": "mint",
+  "icon": "🧩",
+  "blurb": "Tasks for each of us, on Today, with a push when one is late."
+}

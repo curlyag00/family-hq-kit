@@ -1,0 +1,38 @@
+# The TOP LEVEL is an allowlist: a folder is in the repo only if it is named below, so a stray folder (a backup, a copy
+# with keys in it) can never be added by accident. scripts\new-app\register.js adds a new app's folder above the end line.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/EXPORT-LOG.md
+!/docs/
+!/scripts/
+# >>> app folders
+!/access/
+!/family-core/
+!/shared/
+!/Hub/
+!/House/
+!/Chores/
+!/Todo/
+# <<< app folders
+
+/scripts/keys/
+/scripts/logs/
+/scripts/*.log
+
+# Every folder: secrets, data, databases, logs, dependencies, local scratch
+.env
+.env.*
+!.env.example
+data/
+logs/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+node_modules/
+_scratch/
+.DS_Store
+Thumbs.db

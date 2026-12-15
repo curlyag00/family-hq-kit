@@ -1,0 +1,128 @@
+{
+  "app": "house",
+  "about": "Home upkeep schedule, appliances and paperwork, projects, and the room-by-room home inventory.",
+  "tools": [
+    {
+      "name": "summary",
+      "description": "Overview of home upkeep: every task with its status, upcoming warranties, open projects, the backlog and recent completions.",
+      "method": "GET",
+      "path": "/api/summary",
+      "risk": "read"
+    },
+    {
+      "name": "due",
+      "description": "Quick counts and names of upkeep tasks overdue, due soon or not started, and warranties expiring.",
+      "method": "GET",
+      "path": "/api/due",
+      "risk": "read"
+    },
+    {
+      "name": "tasks",
+      "description": "Every upkeep task: title, how often, last done, next due, days left, status (overdue / due_soon / ok / unstarted), how-to notes.",
+      "method": "GET",
+      "path": "/api/tasks",
+      "risk": "read"
+    },
+    {
+      "name": "task_history",
+      "description": "When one upkeep task was done before.",
+      "method": "GET",
+      "path": "/api/tasks/{id}/history",
+      "risk": "read",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "in": "path",
+            "description": "Task id from the tasks tool"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "items",
+      "description": "Appliances and household items: room, brand, model, serial, purchase date and price, warranty end, notes.",
+      "method": "GET",
+      "path": "/api/items",
+      "risk": "read"
+    },
+    {
+      "name": "projects",
+      "description": "Home projects and the budget for each.",
+      "method": "GET",
+      "path": "/api/projects",
+      "risk": "read"
+    },
+    {
+      "name": "inventory",
+      "description": "Room-by-room home inventory with replacement-cost totals (for insurance).",
+      "method": "GET",
+      "path": "/api/inventory",
+      "risk": "read"
+    },
+    {
+      "name": "recalls",
+      "description": "Government (CPSC) product recalls that may affect things in the house: possible matches nobody has checked yet, the ones marked as ours (with the remedy and a link to the recall), and when the recall list was last checked. A possible match is only a suggestion until someone confirms it.",
+      "method": "GET",
+      "path": "/api/recalls",
+      "risk": "read"
+    },
+    {
+      "name": "decisions",
+      "description": "The decision notebook: every purchase or project decision with its status (open / decided / dropped), how many options it has and what was picked.",
+      "method": "GET",
+      "path": "/api/decisions",
+      "risk": "read"
+    },
+    {
+      "name": "decision",
+      "description": "One decision in full: the problem, limits, must-haves and weighted nice-to-haves, every option with its installed price (price + parts + sales tax + installation), its scores and rank, what was picked, why, and what would change our mind.",
+      "method": "GET",
+      "path": "/api/decisions/{id}",
+      "risk": "read",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "in": "path",
+            "description": "Decision id from the decisions tool"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "pets",
+      "description": "The family's pets: breed, age, vet, and each pet's reminders (vaccines, medication, checkups, grooming) with due date and status (overdue / soon / ok), plus the recent log of what was done.",
+      "method": "GET",
+      "path": "/api/pets",
+      "risk": "read"
+    },
+    {
+      "name": "changes",
+      "description": "What changed in House upkeep since a date, newest first, with who did it. Use it for 'what's new' or 'what changed' questions about this app.",
+      "method": "GET",
+      "path": "/api/changes",
+      "risk": "read",
+      "params": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "description": "Start date, YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "since"
+        ]
+      }
+    }
+  ]
+}

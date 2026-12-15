@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House: the 20 cm scale card</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="_shared/theme.js"></script>
+<link rel="stylesheet" href="_shared/family.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .paper { display: none; }
+  @media print {
+    body * { visibility: hidden; }
+    .paper, .paper * { visibility: visible; }
+    .paper { display: block; position: absolute; left: 10mm; top: 15mm; }
+    @page { size: letter landscape; margin: 0; }
+  }
+  .card-bar { width: 220mm; height: 40mm; border: .3mm solid #000; position: relative; background: #fff; }
+  .card-bar .end { position: absolute; top: 0; bottom: 0; width: 6mm; background: #000; }
+  .card-bar .end.a { left: 7mm; } .card-bar .end.b { left: 207mm; }
+  .card-bar .lbl { position: absolute; left: 0; right: 0; top: 14mm; text-align: center; font: 7mm sans-serif; color: #000; }
+</style>
+</head>
+<body data-app="house">
+<div class="wrap">
+  <header class="page-head"><div class="kicker">House in 3D</div><h1>The 20 cm scale card</h1></header>
+  <main class="stack">
+    <div class="card stack">
+      <p>A scan from the phone has no true size until something of a known size is in it. Put this card on the floor (or a counter) in each
+        room before you scan, where the scan will see it clearly. Then, in House > 3D, tap <strong>Set scale</strong> and tap the middle of each
+        dark bar: the bars' middles are exactly <strong>20 cm</strong> apart. After that, <strong>Measure</strong> gives real sizes in that scan.</p>
+      <h2>3D print it (P1S)</h2>
+      <p><a class="btn" href="scale-card.stl" download>Download scale-card.stl</a></p>
+      <p class="muted">220 x 40 x 1.6 mm with two raised bars, 6 mm wide. Print it flat, 0.2 mm layers, no supports. Swap to a contrasting
+        colour at 1.6 mm (Bambu Studio: right-click the layer slider, Add colour change) so the bars stand out in a scan.</p>
+      <h2>Or print it on paper</h2>
+      <p><button class="btn" onclick="print()">Print the paper card</button></p>
+      <p class="muted">Print at 100% ("Actual size", not "Fit to page"), then check the bars with a ruler: 20 cm middle to middle. Tape it to
+        cardboard so it lies flat.</p>
+    </div>
+  </main>
+</div>
+<div class="paper" aria-hidden="true">
+  <div class="card-bar"><div class="end a"></div><div class="end b"></div><div class="lbl">House scale card: bar middles 20 cm apart</div></div>
+</div>
+</body>
+</html>

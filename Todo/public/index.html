@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>To-do</title>
+<meta name="description" content="Tasks for each of us, on Today, with a push when one is late.">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b1220">
+<!-- Relative URLs only (the hub strips the /todo/ prefix). See C:\Apps\shared\STYLE.md. -->
+<script src="_shared/theme.js"></script>
+<link rel="stylesheet" href="_shared/family.css">
+<link rel="stylesheet" href="styles.css">
+<script src="_shared/nav.js" defer></script>
+</head>
+<body data-app="todo" class="v3-playful">
+<nav class="subtabs icons" id="tabs" aria-label="Views" hidden>
+    <button type="button" class="tt on" data-view="mine" aria-selected="true"><span class="ic" aria-hidden="true">🙋</span><span class="lb">Mine</span></button>
+    <button type="button" class="tt" data-view="family" id="familyTab" hidden><span class="ic" aria-hidden="true">👨‍👩‍👧</span><span class="lb">Family</span></button>
+  </nav>
+<div class="wrap wide todo-wrap">
+  <main id="list" aria-live="polite"></main>
+</div>
+
+<button type="button" class="todo-fab" id="fab" aria-label="Add a task">+</button>
+
+<!-- Add: one box, the parsed chips above it, the keyboard up -->
+<dialog class="sheet" id="addSheet" aria-labelledby="addTitle">
+  <form class="sheet-inner todo-add" id="addForm" autocomplete="off">
+    <div class="sheet-head"><h2 id="addTitle">New task</h2><button type="button" class="todo-x" data-close aria-label="Close">×</button></div>
+    <div class="todo-chips" id="addWho" aria-label="Who is it for"></div>
+    <div class="todo-chips" id="addChips" aria-live="polite"></div>
+    <div class="t2 todo-when">
+      <div class="tfield"><label for="pickDate">Date</label><input type="date" id="pickDate"></div>
+      <div class="tfield"><label for="pickTime">Time</label><input type="time" id="pickTime"></div>
+    </div>
+    <div class="todo-addrow">
+      <input type="text" id="addText" maxlength="200" enterkeyhint="done" autocapitalize="sentences"
+        placeholder="Feed the fish every day 7am @Max !" aria-label="What needs doing?">
+      <button type="submit" class="btn primary todo-send" id="addGo" aria-label="Save task">Add</button>
+    </div>
+    <p class="todo-tip" id="addTip">Type it the way you'd say it: a day, a time, <b>every</b> week, <b>@name</b>, <b>!</b> for important.</p>
+  </form>
+</dialog>
+
+<!-- One task -->
+<dialog class="sheet" id="taskSheet" aria-labelledby="taskHead">
+  <div class="sheet-inner todo-task" id="taskBody"></div>
+</dialog>
+
+<script src="_shared/ui.js"></script>
+<script src="parse.js"></script>
+<script src="fx.js"></script>
+<script src="v3.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

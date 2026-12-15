@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overnight · Tech · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  /* The Overnight page (2026-12-14, Hub/src/overnight.js). Alex only (the Tech gate). Read only; refreshes every minute. */
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+  .stack > * { min-width: 0; }
+  .run { display: flex; gap: 12px; align-items: flex-start; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; margin-top: 6px; background: var(--faint); }
+  .dot.working { background: var(--good); box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 25%, transparent); }
+  .dot.waiting, .dot.between { background: var(--warn); }
+  .dot.stopped { background: var(--faint); } .dot.silent { background: var(--bad); }
+  .run h2 { margin: 0; font-size: 20px; }
+  .sub { font-size: 13px; color: var(--faint); overflow-wrap: anywhere; margin-top: 3px; }
+  .now { margin-top: 10px; overflow-wrap: anywhere; }
+  .now b { font-weight: 600; }
+  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; margin-top: 12px; font-size: 13px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line, rgba(127,127,127,.2)); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--good); }
+  .bar i.hi { background: var(--warn); } .bar i.max { background: var(--bad); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+  .tile { padding: 12px 14px; }
+  .tile .n { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .tile .l { font-size: 12.5px; color: var(--faint); }
+  h2.sec { font-size: 17px; margin: 10px 0 0; display: flex; gap: 8px; align-items: baseline; }
+  h2.sec small { font-weight: 400; font-size: 13px; color: var(--faint); }
+  .list { padding: 0; }
+  .row { padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+  .row + .row { border-top: 1px solid var(--line, rgba(127,127,127,.2)); }
+  .row .main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .row .t { font-weight: 600; }
+  .why { margin-top: 3px; }
+  .num { color: var(--faint); font-size: 12px; min-width: 22px; padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; font-weight: 600; color: var(--faint); border: 1px solid var(--line, rgba(127,127,127,.3)); border-radius: 6px; padding: 0 5px; margin-left: 6px; }
+  .tag.now { color: var(--good); border-color: var(--good); }
+  .you { border-left: 4px solid var(--warn); }
+  details.more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--faint); font-size: 13px; padding: 0 14px; }
+  details.item > summary { cursor: pointer; list-style: none; }
+  details.item > summary::-webkit-details-marker { display: none; }
+  details.item[open] .detail { display: block; }
+  .detail { font-size: 13px; color: var(--faint); margin-top: 6px; }
+  .when { font-size: 12px; color: var(--faint); margin-top: 10px; }
+</style>
+</head>
+<body data-app="tech">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker"><a href="../">Tech</a> · Alex</div>
+    <h1>Overnight</h1>
+    <p class="lede">Is the runner working, what needs you, and what is waiting and why. Read straight from the queue file and the runner's log; refreshes every minute.</p>
+  </header>
+  <div class="stack" id="body"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  <p class="when" id="when"></p>
+</div>
+<script src="/_shared/ui.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const hm = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const day = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+function bar(label, pct, line) {
+  const i = el("i"); i.style.width = Math.min(100, pct) + "%";
+  if (pct >= line) i.className = "max"; else if (pct >= line - 15) i.className = "hi";
+  const b = el("div", "bar"); b.append(i);
+  return [el("span", null, label), b, el("span", null, pct + "%")];
+}
+
+function runnerCard(r) {
+  const c = el("div", "card");
+  const top = el("div", "run"); top.append(el("div", "dot " + r.state));
+  const t = el("div"); t.style.minWidth = "0";
+  t.append(el("h2", null, r.label || "Unknown"));
+  const bits = [];
+  if (r.mode && r.mode !== "queue") bits.push(`mode: ${r.mode}`);
+  if (r.stopAt && r.state !== "stopped") bits.push(`runs until ${r.stopAt.slice(11)} on ${day(r.stopAt.slice(0, 10))}`);
+  if (r.lastAt) bits.push(`last log line ${hm(r.lastAt)}`);
+  if (bits.length) t.append(el("div", "sub", bits.join(" · ")));
+  top.append(t); c.append(top);
+  if (r.item) { const n = el("div", "now"); n.append(el("b", null, "Item: "), r.item, el("span", "sub", " (the first item it can take)")); c.append(n); }
+  if (r.now && (r.now.said || r.now.doing)) {
+    if (r.now.said) { const n = el("div", "now"); n.append(el("b", null, "Last said: "), r.now.said); c.append(n); }
+    if (r.now.doing) c.append(el("div", "sub", `Last step (${hm(r.now.at)}): ${r.now.doing}`));
+  }
+  if (r.usage) {
+    const b = el("div", "bars");
+    b.append(...bar("5-hour", r.usage.five, 90), ...bar("Weekly", r.usage.week, 97));
+    c.append(b);
+    c.append(el("div", "sub", `Usage as of ${hm(r.usage.at)}. A new item starts below 85% (5-hour) and 92% (weekly).`));
+  }
+  if (r.results && r.results.length) {
+    const d = el("details", "more"); d.append(el("summary", null, `This run's results (${r.results.length})`));
+    const l = el("div");
+    for (const x of r.results) { const row = el("div", "row"); const m = el("div", "main"); m.append(el("div", "t", `${hm(x.at)} · run ${x.run} → ${x.result}`)); if (x.said) m.append(el("div", "sub", x.said)); row.append(m); l.append(row); }
+    d.append(l); c.append(d);
+  }
+  return c;
+}
+
+function itemRow(i, extra) {
+  const row = el("div", "row");
+  row.append(el("div", "num", String(i.n)));
+  const m = el("div", "main");
+  const t = el("div", "t", i.title);
+  if (i.model) t.append(el("span", "tag", i.model));
+  if (extra) t.append(el("span", "tag now", extra));
+  m.append(t, el("div", "why", i.why));
+  if (i.head && i.kind !== "ready") m.append(el("div", "sub", `Queue says: ${i.head}`));
+  row.append(m);
+  return row;
+}
+
+function noteRow(b) {
+  const row = el("div", "row");
+  const d = el("details", "item main");
+  // A note's title often ends in ":" with the ask after it, so show the start of the rest under the title.
+  const rest = b.detail.startsWith(b.title) ? b.detail.slice(b.title.length).trim() : b.detail;
+  const s = el("summary"); s.append(el("div", "t", b.title));
+  if (rest) s.append(el("div", "why", rest.length > 160 ? rest.slice(0, 159) + "…" : rest));
+  s.append(el("div", "sub", (b.date ? day(b.date) + " · " : "") + "tap for the full note"));
+  d.append(s, el("div", "detail", b.detail));
+  row.append(d);
+  return row;
+}
+
+function section(title, sub, rows, cls) {
+  const f = document.createDocumentFragment();
+  const h = el("h2", "sec", title); if (sub) h.append(el("small", null, sub)); f.append(h);
+  const c = el("div", "card list" + (cls ? " " + cls : ""));
+  if (!rows.length) c.append(el("div", "row sub", "Nothing here."));
+  rows.forEach((r) => c.append(r));
+  f.append(c);
+  return f;
+}
+
+function render(d) {
+  const body = $("body");
+  // Keep what Alex opened across the minute refresh (matched by the summary's text).
+  const opened = new Set([...body.querySelectorAll("details[open] > summary")].map((s) => s.textContent));
+  body.textContent = "";
+  queueMicrotask(() => body.querySelectorAll("details > summary").forEach((s) => { if (opened.has(s.textContent)) s.parentElement.open = true; }));
+  body.append(runnerCard(d.runner));
+  const RECENT = 2;   // days: newer notes sit in "Needs you", older ones fold away
+  const fresh = d.morning.filter((b) => !b.fyi && b.age != null && b.age >= 0 && b.age <= RECENT);
+  const old = d.morning.filter((b) => !b.fyi && !fresh.includes(b));
+  const k = d.counts, tiles = el("div", "tiles");
+  [["Needs you", k.you + fresh.length, "var(--warn)"], ["Ready", k.ready, "var(--good)"], ["Waiting", k.wait], ["Claude Duet", k.duet], ["Open items", k.open]].forEach(([l, n, col]) => {
+    const t = el("div", "card tile"); const nn = el("div", "n", String(n)); if (col) nn.style.color = col; t.append(nn, el("div", "l", l)); tiles.append(t);
+  });
+  body.append(tiles);
+
+  const by = (kind) => d.open.filter((i) => i.kind === kind);
+  const you = section("Needs you", "queue items that wait on you, then the runner's notes", [...by("you").map((i) => itemRow(i)), ...fresh.map(noteRow)], "you");
+  body.append(you);
+  if (old.length) {
+    const det = el("details", "card more"); det.append(el("summary", null, `Older notes for you (${old.length}, from "For Alex in the morning"; many may already be handled)`));
+    old.forEach((b) => det.append(noteRow(b)));
+    body.append(det);
+  }
+  const ready = by("ready");
+  body.append(section("Ready", "the runner takes these top to bottom", ready.map((i) => itemRow(i, d.runner.item === i.title ? "now" : null))));
+  body.append(section("Waiting, and why", null, by("wait").map((i) => itemRow(i))));
+  body.append(section("Claude Duet", "a separate session has these; the runner skips them", by("duet").map((i) => itemRow(i))));
+  body.append(section("Finished since yesterday", null, d.finished.map((f) => {
+    const row = el("div", "row"); const m = el("div", "main"); m.append(el("div", "t", f.title), el("div", "sub", `${day(f.doneOn)}${f.note ? " · " + f.note : ""}`)); row.append(m); return row;
+  })));
+  $("when").textContent = `Read ${hm(d.at)} from docs\\OVERNIGHT-QUEUE.md and logs\\overnight\\${d.runner.log || ""}.`;
+}
+
+async function load() {
+  try {
+    const r = await fetch("/_hub/overnight", { credentials: "same-origin" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    render(j);
+  } catch (e) { $("body").textContent = ""; $("body").append(el("div", "card state-error", `Could not load: ${e.message}`)); }
+}
+load();
+setInterval(() => { if (!document.hidden) load(); }, 60e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

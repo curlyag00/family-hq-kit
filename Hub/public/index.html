@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Family HQ</title>
+<meta name="description" content="Every Parker family app in one place.">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  /* Today (roadmap P.2): one list across every app, then slim app tiles. */
+  .day { display: grid; gap: 14px; }
+  .day h2 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px 4px; }
+  .day h2 .n { color: var(--faint); font-weight: 600; margin-left: 6px; }
+  .day section.late h2 { color: var(--bad); }
+  .todo .row { cursor: pointer; }
+  .todo .row:hover { background: var(--surface-2); }
+  /* Two or more buttons (Add / Add + new trip / Dismiss) would squeeze the text to a sliver beside them: they get their own line under it. */
+  .todo .row:has(.end.many) { flex-wrap: wrap; }
+  .hide { flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; border-radius: 50%; background: none; color: var(--faint); font: 400 18px/1 var(--sans); cursor: pointer; }
+  .hide:hover, .hide:focus-visible { background: var(--surface-2); color: var(--text); }
+  .hidemenu { display: flex; flex-wrap: nowrap; gap: 6px; padding: 4px 12px 12px; }
+  .hidemenu .btn { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 14px; white-space: nowrap; }
+  
+  .hiddenlist h3 { margin: 0; padding: 10px 16px 0; font-size: var(--t-meta); color: var(--muted); font-weight: 600; }
+  .hiddenbar { margin: 8px 0 0; text-align: center; font-size: var(--t-meta); }
+  .hiddenbar button.link { background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 10px; }
+  .hiddenlist li { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .hiddenlist .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .hiddenlist .t small { display: block; color: var(--faint); }
+  .todo .row .end.many { flex: 1 0 100%; flex-wrap: wrap; padding-left: 43px; }   /* lines up with the title, past the dot */
+  .todo .app { color: var(--accent); font-weight: 700; }
+  .todo .when { color: var(--muted); }
+  .todo li.is-done .title { text-decoration: line-through; color: var(--faint); }
+  .chk { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--accent); background: none;
+    cursor: pointer; display: grid; place-items: center; color: var(--on-accent); font: 800 15px var(--sans); padding: 0; position: relative; }
+  .chk::after { content: ""; position: absolute; inset: -7px; } /* 44px tap area around the 30px circle */
+  .chk:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+  .chk:disabled { cursor: default; }
+  li.is-done .chk { background: var(--accent); }
+  .dot { flex: none; width: 30px; display: grid; place-items: center; }
+  .dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dotc, var(--accent)); }
+  li.is-done .dot::before { content: "✓"; width: auto; height: auto; background: none; color: var(--accent); font-weight: 800; }
+  .lvl-bad { box-shadow: inset 3px 0 0 var(--bad); }
+  .lvl-warn { box-shadow: inset 3px 0 0 var(--warn); }
+  .unreached { font-size: 12px; color: var(--faint); margin: 2px 4px 0; }
+
+  .apps-h { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 28px 0 8px 4px; }
+  .v3-tile .spark { display: block; margin-top: 4px; color: var(--accent); opacity: .85; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* My calendars (roadmap C.1) */
+  .calbtn { margin-top: 12px; }
+  .calpick { display: grid; gap: 4px; margin: 4px 0 0; }
+  .calpick label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px; font: 500 15px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink); cursor: pointer; }
+  .calpick input { width: 22px; height: 22px; flex: none; }
+  .calpick .sw { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  /* Search */
+  .find { padding: 10px 12px; margin: 0 0 14px; }
+  .find form { display: flex; gap: 8px; }
+  .find input[type=search] { flex: 1; min-width: 0; }
+  .find .out { margin-top: 10px; display: grid; gap: 14px; }
+  .find h3 { margin: 0 0 6px 2px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .find .hit a { display: grid; gap: 1px; padding: 9px 4px; text-decoration: none; color: inherit; border-radius: 8px; min-height: 44px; }
+  .find .hit a:hover, .find .hit a:focus-visible { background: var(--surface-2); }
+  .find .hit b { font-size: 15px; }
+  .find .hit .k { color: var(--accent); font-weight: 700; font-size: 12px; margin-right: 6px; }
+  .find .hit span { color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+  .find .none { color: var(--muted); margin: 8px 2px 2px; }
+  .apps-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .apps-row .apps-h { margin-right: auto; }
+  .apps-row .linkbtn { background: none; border: 0; color: var(--accent); text-decoration: underline; font: 600 13px var(--sans); cursor: pointer; min-height: 44px; padding: 0 4px; }
+  .arr { display: grid; gap: 2px; margin: 4px 0 0; }
+  .arr .rw { display: flex; align-items: center; gap: 8px; min-height: 48px; border-bottom: 1px solid var(--line); }
+  .arr .rw label { flex: 1; display: flex; align-items: center; gap: 12px; font: 500 15px var(--sans); text-transform: none; letter-spacing: 0; min-height: 44px; }
+  .arr .rw input { width: 22px; height: 22px; flex: none; }
+  .arr .rw.off .nm { color: var(--faint); text-decoration: line-through; }
+  .arr .mv { width: 44px; height: 44px; flex: none; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 16px; cursor: pointer; }
+  .arr .mv:disabled { opacity: .3; cursor: default; }
+  body.searching #hero, body.searching #adventure, body.searching #yearCard, body.searching #capsuleCard,body.searching #whatsNew, body.searching #today, body.searching #inboxLine, body.searching .apps-row, body.searching #apps { display: none; }
+  /* Visual polish v3 (2026-12-05): headline card, two columns on wide screens, compact colour tiles. Decisions in home-core.js. */
+  .page-head { margin-bottom: 10px; }
+  .v3-hero h2 { overflow-wrap: anywhere; }
+  .v3-hero .go { margin-top: 12px; }
+  .v3-hero.clear { --accent: var(--good); }
+  .v3-hero details.v3-more ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+  .v3-hero details.v3-more li.bad { color: var(--bad); } .v3-hero details.v3-more li.warn { color: var(--warn); }
+  .v3-hero details.v3-more a { color: inherit; text-decoration: underline; }
+  .todo .sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .v3-cols > div > :first-child { margin-top: 0; }
+  @media (min-width: 1000px) { .v3-cols .apps-row .apps-h { margin-top: 0; } }
+  .apps.v3-grid { margin-top: 0; }
+  @media (min-width: 1000px) { .apps.v3-grid.mini { grid-template-columns: 1fr 1fr; } }   /* the right-hand column is narrow */
+  .v3-tile.mini .lock { white-space: nowrap; }
+  .v3-tile.mini p.err { color: var(--bad); }
+  #whatsNew li > b, #whatsNew li > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* What's new */
+  .new { padding: 14px 16px; margin: 0 0 14px; }
+  .new .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 8px; }
+  .new h2 { margin: 0; font-size: 17px; letter-spacing: 0; text-transform: none; color: var(--text); }
+  .new ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .new li b { display: block; font-size: 15px; }
+  .new li span { color: var(--muted); font-size: 14px; }
+  .new .head a { color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 14px; padding: 8px 0 8px 8px; }
+  .lock { font-size: 10.5px; color: var(--faint); margin-left: 4px; font-family: var(--sans); font-weight: 600; }
+/* Family HQ logo + name (2026-12-08): icon from scripts/brand/make-logo.py, the name beside it */
+.brandline{display:flex;align-items:center;gap:12px;padding-right:100px;margin-bottom:10px}
+.brandline img{display:block;width:44px;height:44px;flex:none;border-radius:11px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.brandline .wm{font-family:var(--display);font-weight:800;font-size:24px;line-height:1;letter-spacing:.02em;color:var(--ink)}
+.brandline .wm span{color:var(--sky)}
+.brandline .tagline{font-size:var(--t-small);font-weight:500;color:var(--muted);margin-top:5px}
+.greet{font-family:var(--display);font-weight:700;font-size:var(--t-h2);margin:4px 0 2px}
+/* "Our next adventure" (2026-12-09): photo card under the greeting; no photo = the plain blue design */
+.adv{position:relative;display:block;margin:10px 0 14px;min-height:150px;border-radius:18px;overflow:hidden;color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--sky),color-mix(in srgb,var(--sky) 40%,#000));box-shadow:var(--shadow)}
+.adv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.adv:not(.plain)::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.05) 70%)}
+.adv.plain::before{content:"🧳";position:absolute;right:16px;top:12px;font-size:44px;opacity:.35}
+.adv-text{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-height:150px;padding:16px 18px;box-sizing:border-box}
+.adv-kick{font-size:var(--t-small);font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.adv-name{font-family:var(--display);font-size:22px;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.adv-when{font-size:15px;opacity:.95}
+.adv-mtn{font-size:14px;opacity:.95;margin-top:2px}
+.adv:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.page-head:has(> .text-btn) > .adv{margin-right:-104px}   /* the header keeps room for A+ / theme; the card runs under them */
+.adv{max-width:680px}
+/* "Your 2026" (2026-12-10): Dec 26 - Jan 31 only (/_hub/year/card) */
+.yrc{display:flex;align-items:center;gap:14px;max-width:680px;margin:0 0 14px;padding:16px 18px;border-radius:18px;background:var(--accent);color:var(--on-accent);text-decoration:none;box-shadow:var(--shadow)}
+.yrc[hidden]{display:none}
+.yrc{box-sizing:border-box;align-self:stretch}
+.page-head:has(> .text-btn) > .yrc{margin-right:-104px}   /* runs under A+ / theme like the adventure card */
+.yrc .yrc-y{font-family:var(--display);font-weight:800;font-size:30px;line-height:1}
+.yrc .yrc-t{display:flex;flex-direction:column;gap:2px}.yrc .yrc-t b{font-size:17px}.yrc .yrc-t span{font-size:14px;opacity:.92}
+.yrc:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+/* The house critter (2026-12-13, src/critter.js): a small box floated into the Today heading's corner; it runs a lap after a run */
+.critter{float:right;display:flex;flex-direction:column;align-items:center;gap:2px;width:96px;margin:4px 0 4px 10px;color:var(--muted);text-decoration:none;font-size:12px;line-height:1.2;text-align:center}
+.critter[hidden]{display:none}
+.critter .cr-box{display:block;width:96px;height:80px}
+.critter .cr-card{display:block;max-width:96px;padding:3px 5px;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);overflow-wrap:anywhere}
+.critter.sprint .cr-move{animation:cr-lap 2.4s ease-in-out 2}
+@keyframes cr-lap{0%,100%{transform:translate(0,0)}25%{transform:translate(-30px,0)}50%{transform:translate(-30px,-26px)}62%{transform:translate(30px,-26px)}85%{transform:translate(30px,0)}}
+@media (prefers-reduced-motion: reduce){.critter.sprint .cr-move{animation:none}}
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap wide">
+  <header class="page-head">
+    <div class="brandline"><img src="/_shared/brand/parker-icon.svg" alt="" width="44" height="44"><div><div class="wm">PARKER <span>HQ</span></div><div class="tagline">Our family. All in one place.</div></div></div>
+    <p class="greet" id="greet" hidden></p>
+    <a class="adv" id="adventure" data-app="trips" hidden></a>
+    <a class="yrc" id="yearCard" hidden></a>
+    <a class="yrc" id="capsuleCard" hidden></a>
+    <a class="critter" id="critter" hidden></a>
+    <h1>Today</h1>
+    <p class="lede" id="date">&nbsp;</p>
+    <button type="button" class="btn small calbtn" id="calBtn" hidden>My calendars</button>
+  </header>
+
+  <section class="card find" id="find" aria-label="Search">
+    <form id="findForm" role="search" autocomplete="off">
+      <label for="findQ" class="sr-only">Search everything</label>
+      <input type="search" id="findQ" maxlength="60" placeholder="Search everything…  (press / )" enterkeyhint="search">
+    </form>
+    <div class="out" id="findOut" role="status" aria-live="polite" hidden></div>
+  </section>
+
+
+  <p class="card" id="lanBanner" role="status" hidden>You're on the house network: showing the family view. Some apps stay hidden here.</p>
+
+  <p class="card" id="offlineBar" role="status" hidden></p>
+  <section class="card new" id="installCard" hidden aria-label="Install Family HQ"></section>
+
+  <section class="v3-hero" id="hero" aria-label="Next up" hidden></section>
+
+  <div class="v3-cols">
+  <div>
+  <div class="day" id="today" aria-live="polite">
+    <div class="card"><div class="skel" style="height:52px"></div></div>
+  </div>
+  <p class="unreached" id="inboxLine" hidden></p>
+  </div>
+
+  <div>
+  <section class="card new" id="whatsNew" hidden aria-label="What's new"></section>
+
+  <div class="apps-row"><h2 class="apps-h">Apps</h2><span><a class="linkbtn" href="/agenda/" style="display:inline-flex;align-items:center;text-decoration:underline">Agenda</a> <a class="linkbtn" href="/notifications/" style="display:inline-flex;align-items:center;text-decoration:underline">Notifications</a> <button type="button" class="linkbtn" id="arrBtn" hidden>Arrange</button></span></div>
+  <section class="apps v3-grid mini" id="apps">
+    <div class="card"><div class="skel" style="height:40px"></div></div>
+    <div class="card"><div class="skel" style="height:40px"></div></div>
+  </section>
+  </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<dialog class="sheet" id="calSheet" aria-labelledby="calTitle">
+  <form class="sheet-inner" id="calForm" autocomplete="off">
+    <div class="sheet-head"><h2 id="calTitle">My calendars</h2><button type="button" class="icon-btn" data-close aria-label="Close">×</button></div>
+    <p class="card-sub">Pick the Google calendars whose events show on your Today page. Only you see your choice.</p>
+    <div class="calpick" id="calList"></div>
+    <div class="form-actions"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" data-close>Cancel</button></div>
+  </form>
+</dialog>
+<dialog class="sheet" id="arrSheet" aria-labelledby="arrTitle">
+  <form class="sheet-inner" id="arrForm" autocomplete="off">
+    <div class="sheet-head"><h2 id="arrTitle">Arrange apps</h2><button type="button" class="icon-btn" data-close aria-label="Close">×</button></div>
+    <p class="card-sub">Put your most-used apps first and untick the ones you never use. They disappear from your tiles and the top bar only for you; search still finds them.</p>
+    <div class="arr" id="arrList"></div>
+    <div class="form-actions"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" id="arrReset">Reset to normal</button><button type="button" class="btn" data-close>Cancel</button></div>
+  </form>
+</dialog>
+<p class="card-sub" id="appVersion" hidden style="text-align:center;margin:1.5rem 0"></p>
+<script src="/_shared/ui.js"></script>
+<script src="/home-core.js"></script>
+<script>
+// Inside the Family HQ Android app only: which build is installed (its user agent ends in ParkerAppsAndroid/<version>+<build>; builds 1 and 2 had no "+<build>").
+(() => {
+  const m = /ParkerAppsAndroid\/([\d.]+)(?:\+(\d+))?/.exec(navigator.userAgent);
+  if (!m) return;
+  const el = document.getElementById("appVersion");
+  el.textContent = m[2] ? `Family HQ app, version ${m[1]}, build ${m[2]}` : `Family HQ app, version ${m[1]}, build 1 or 2 (older)`;
+  el.hidden = false;
+  // AN2-6: ask the person to update when their build is older than the oldest one the hub still supports. 0 = nobody is asked; raise it only once that
+  // build is live in the Play Store (the banner links there).
+  const MIN_BUILD = 0;
+  if (MIN_BUILD && (+m[2] || 1) < MIN_BUILD) {
+    const a = document.createElement("a");
+    a.href = "https://play.google.com/store/apps/details?id=com.familyapps.apps"; a.textContent = "A newer version of the Family HQ app is out. Tap to update.";
+    a.style.cssText = "display:block;text-align:center;padding:12px;margin:0 0 1rem;border-radius:12px;border:1px solid var(--warn-line,#f0a04b)"; a.className = "banner";
+    el.parentNode.insertBefore(a, el);
+  }
+})();
+</script>
+<script>
+// Android app: hand this phone's Firebase token to the hub, against the signed-in person (AP.1b). The app sets the token on every page load.
+// What was sent is remembered as "<email>|<token>", so a shared phone registers again when someone else signs in and its pushes follow them (M8).
+(function () {
+  var me = null;
+  function who() {
+    if (!me) me = fetch("/_hub/me", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (v) { return String((v && v.email) || "").toLowerCase(); }).catch(function () { me = null; return ""; });
+    return me;
+  }
+  function reg(t) {
+    if (!t) return;
+    who().then(function (email) {
+      if (!email) return; // no Access email (house-network path): the hub would refuse it anyway
+      var key = email + "|" + t;
+      var was = localStorage.getItem("pushTokenSent") || "";
+      if (was === key) return;
+      // AN-2: Firebase rotated this phone's token for the same person: the old one is dropped at once instead of lingering as a phone
+      var old = was.indexOf(email + "|") === 0 ? was.slice(email.length + 1) : "";
+      var body = old && old !== t ? { token: t, replaces: old } : { token: t };
+      fetch("/_hub/push/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" })
+        .then(function (r) { if (r.ok) localStorage.setItem("pushTokenSent", key); }).catch(function () {});
+    });
+  }
+  reg(window.ParkerAppPushToken);
+  window.addEventListener("smithapp-push-token", function (e) { reg(e.detail); });
+})();
+</script>
+<script>
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const day = (iso, opts) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", opts);
+let items = new Map(); // id -> item, for the click handlers
+let data = null;
+
+// ---------------------------------------------------------------- Today
+function when(i, group) {
+  if (!i.due || group === "today") return "";
+  if (group === "overdue") {
+    const n = Math.round((Date.parse(data.date) - Date.parse(i.due)) / 864e5);
+    return n === 1 ? "yesterday" : `${n} days late`;
+  }
+  const n = Math.round((Date.parse(i.due) - Date.parse(data.date)) / 864e5);
+  return n === 1 ? "tomorrow" : day(i.due, { weekday: "short", month: "short", day: "numeric" });
+}
+
+function row(i, group) {
+  const check = (i.actions || []).find((a) => a.label === "Done");
+  const extra = (i.actions || []).filter((a) => a !== check);
+  const sub = [`<span class="app">${esc(i.app_name)}</span>`, when(i, group) && `<span class="when">${esc(when(i, group))}</span>`, i.detail && esc(i.detail)].filter(Boolean).join(" · ");
+  const lvl = i.done ? "" : i.tone === "bad" ? "lvl-bad" : i.tone === "warn" ? "lvl-warn" : "";
+  const go = i.link && i.external ? `data-go="${esc(i.link)}" data-ext="1"` : `data-go="${esc(i.link)}"`;
+  return `<li data-app="${esc(i.app)}" data-id="${esc(i.id)}" class="${i.done ? "is-done" : ""}"${i.color ? ` style="--dotc:${esc(i.color)}"` : ""}>
+    <div class="row ${lvl}" ${go}>
+      ${check ? `<button class="chk" data-act="${esc(i.id)}|${i.actions.indexOf(check)}" aria-label="Mark done: ${esc(i.title)}">${i.done ? "✓" : ""}</button>` : `<span class="dot" aria-hidden="true"></span>`}
+      <div class="main"><span class="title">${esc(i.title)}</span><span class="sub">${sub}</span></div>
+      ${data.can_hide ? `<button class="hide" data-hide="${esc(i.id)}" aria-label="Hide from Today: ${esc(i.title)}" title="Hide from my Today">✕</button>` : ""}
+      ${extra.length && !i.done ? `<div class="end${extra.length > 1 ? " many" : ""}">${extra.map((a) => `<button class="btn small" data-act="${esc(i.id)}|${i.actions.indexOf(a)}">${esc(a.label)}</button>`).join("")}</div>` : ""}
+    </div>
+  </li>`;
+}
+
+function section(key, title, list, cls = "") {
+  if (!list.length) return "";   // the headline card already says "Nothing due today"
+  return `<section class="${cls}"><h2>${title}<span class="n">${list.length || ""}</span></h2>
+    ${list.length ? `<div class="card flush todo"><ul class="list">${list.map((i) => row(i, key)).join("")}</ul></div>`
+      : `<div class="empty">Nothing due today.</div>`}</section>`;
+}
+
+function renderToday() {
+  document.getElementById("date").textContent = day(data.date, { weekday: "long", month: "long", day: "numeric" });
+  items = new Map([...data.overdue, ...data.today, ...data.week].map((i) => [i.id, i]));
+  renderHero();
+  document.getElementById("today").innerHTML =
+    section("overdue", "Overdue", data.overdue, "late") +
+    section("today", "Today", data.today) +
+    section("week", "This week", data.week) +
+    (data.errors.length ? `<p class="unreached">Couldn't reach ${esc(data.errors.map((e) => e.name).join(", "))}, so their items are missing.</p>` : "") +
+    ((data.hidden || data.muted) ? `<p class="hiddenbar"><button class="link" id="hiddenBtn">${[data.hidden && `${data.hidden} hidden`, data.muted && `${data.muted} stopped`].filter(Boolean).join(" · ")} · show</button></p><div id="hiddenBox"></div>` : "");
+}
+
+// Headline card (v3): the next thing that needs you, the counts, a ring for today, and Alex's morning brief folded underneath.
+function renderHero() {
+  const h = HomeCore.heroOf(data), el = document.getElementById("hero"), n = h.next, b = data.brief;
+  const kicker = h.group === "overdue" ? "Overdue" : h.group === "today" ? "Next today" : h.group === "week" ? "All clear today · coming up" : "All clear";
+  const counts = [h.overdue && `<span class="v3-num">${h.overdue}</span> overdue`, h.today && `<span class="v3-num">${h.today}</span> left today`,
+    !h.overdue && !h.today && h.week && `<span class="v3-num">${h.week}</span> this week`].filter(Boolean).join(" · ");
+  const go = n && n.link ? `<a class="btn primary small go" href="${esc(n.link)}"${n.external ? ' target="_blank" rel="noopener"' : ""}>Open ${esc(n.app_name)}</a>` : "";
+  el.classList.toggle("clear", h.clear);
+  el.innerHTML = `<div><div class="v3-k">${kicker}</div>
+      <h2>${n ? esc(n.title) : "Nothing due today"}</h2>
+      <p>${[n && `<b>${esc(n.app_name)}</b>${h.group !== "today" && when(n, h.group) ? ` · ${esc(when(n, h.group))}` : ""}`, counts].filter(Boolean).join(" · ")}</p>${go}</div>`
+    + (h.total ? `<div class="v3-side">${familyUI.ring(h.pct, `${h.done} of ${h.total} done today`)}<span>${h.done} of ${h.total} done today</span></div>` : "")
+    + (b && b.lines.length ? `<div class="v3-wide"><details class="v3-more"><summary>${esc(b.greeting)}, Alex: the morning brief</summary><ul>${b.lines.map((l) => `<li class="${esc(l.tone || "")}">${l.link ? `<a href="${esc(l.link)}">${esc(l.text)}</a>` : esc(l.text)}</li>`).join("")}</ul></details></div>` : "");
+  el.hidden = false;
+}
+
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+const addDaysISO = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// ✕ opens a small menu under the row: hide this one, snooze it, or stop the whole kind (Lee's crew has a row per day, so hiding one row never did it).
+function toggleHideMenu(i, li) {
+  const open = li.querySelector(".hidemenu");
+  document.querySelectorAll(".hidemenu").forEach((m) => m.remove());
+  if (open) return;
+  const m = document.createElement("div");
+  m.className = "hidemenu";
+  m.innerHTML = `<button class="btn small" data-hm="hide">Hide</button><button class="btn small" data-hm="tomorrow" title="Snooze until tomorrow">Snooze 1d</button><button class="btn small" data-hm="week" title="Snooze for a week">Snooze 1w</button><button class="btn small stop" data-hm="mute" title="Stop showing ${esc(i.app_name)} items like this">Stop these</button>`;
+  m.addEventListener("click", (ev) => { const b = ev.target.closest("[data-hm]"); if (b) { ev.stopPropagation(); hideItem(i, b.dataset.hm); } });
+  li.appendChild(m);
+}
+async function hideItem(i, how = "hide") {
+  const base = { id: i.id, due: i.due && i.due !== data.date ? i.due : null, title: i.title, app_name: i.app_name };
+  try {
+    if (how === "mute") {
+      const r = await post("/_hub/today/mute", base);
+      toast(`Stopped: ${esc(i.app_name)} items like "${esc(i.title)}". Bring them back from the list at the bottom.`, async () => { try { await post("/_hub/today/unmute", { prefix: r.prefix }); toast("Back on Today"); } catch (e) { toast(`Couldn't undo: ${esc(e.message)}`); } loadToday(); });
+    } else {
+      const until = how === "tomorrow" ? addDaysISO(data.date, 1) : how === "week" ? addDaysISO(data.date, 7) : null;
+      await post("/_hub/today/hide", { ...base, ...(until ? { until } : {}) });
+      toast(`${until ? "Snoozed" : "Hidden"}: ${esc(i.title)}`, async () => { try { await post("/_hub/today/unhide", { id: i.id, due: i.due && i.due !== data.date ? i.due : null }); toast("Back on Today"); } catch (e) { toast(`Couldn't undo: ${esc(e.message)}`); } loadToday(); });
+    }
+  } catch (e) { toast(`Couldn't do that: ${esc(e.message)}`); }
+  loadToday();
+}
+async function showHidden() {
+  const box = document.getElementById("hiddenBox");
+  if (box.innerHTML) { box.innerHTML = ""; return; }
+  try {
+    const r = await fetch("/_hub/today/hidden", { credentials: "same-origin" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const { items: l, muted: mu = [] } = await r.json();
+    box.innerHTML = `<div class="card flush hiddenlist">
+      ${mu.length ? `<h3>Stopped for good</h3><ul class="list">${mu.map((x, n) => `<li><span class="t">${esc(x.app_name)} items like "${esc(x.example)}"</span><button class="btn small" data-unmute="${n}">Bring back</button></li>`).join("")}</ul>` : ""}
+      ${l.length ? `<h3>Hidden or snoozed</h3><ul class="list">${l.map((x, n) => `<li><span class="t">${esc(x.title)}<small>${esc([x.app_name, x.due, x.until && `back ${x.until}`].filter(Boolean).join(" · "))}</small></span><button class="btn small" data-unhide="${n}">Bring back</button></li>`).join("")}</ul>` : ""}</div>`;
+    box.querySelectorAll("[data-unmute]").forEach((b) => b.addEventListener("click", async () => {
+      const x = mu[Number(b.dataset.unmute)];
+      try { await post("/_hub/today/unmute", { prefix: x.prefix }); toast("Back on Today"); } catch (e) { toast(`Couldn't: ${esc(e.message)}`); }
+      loadToday();
+    }));
+    box.querySelectorAll("[data-unhide]").forEach((b) => b.addEventListener("click", async () => {
+      const x = l[Number(b.dataset.unhide)];
+      try { await post("/_hub/today/unhide", { id: x.id, due: x.due }); toast("Back on Today"); } catch (e) { toast(`Couldn't: ${esc(e.message)}`); }
+      loadToday();
+    }));
+  } catch (e) { toast(`Couldn't load the list: ${esc(e.message)}`); }
+}
+
+// Offline Today (HB-5): the last good Today is kept in this browser (localStorage "hubTodayLast", at most 3 days old) and painted
+// read-only when the hub cannot be reached. It belongs to whoever is signed in on this browser, the same person the hub would show.
+const LAST_KEY = "hubTodayLast", LAST_MAX_MS = 3 * 864e5;
+function saveLast(d) { try { localStorage.setItem(LAST_KEY, JSON.stringify({ at: Date.now(), data: d })); } catch { /* storage full or blocked: no offline copy */ } }
+function readLast() {
+  try { const v = JSON.parse(localStorage.getItem(LAST_KEY) || "null"); return v && v.data && Date.now() - v.at < LAST_MAX_MS ? v : null; } catch { return null; }
+}
+async function loadToday() {
+  try {
+    const r = await fetch("/_hub/today", { credentials: "same-origin" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const ct = r.headers.get("content-type") || "";
+    if (!ct.includes("json")) throw new Error("not signed in");   // an expired sign-in answers with a login page
+    data = await r.json();
+    renderToday();
+    saveLast(data);
+    document.getElementById("offlineBar").hidden = true;
+  } catch (e) {
+    const last = readLast();
+    if (!last) return familyUI.error(document.getElementById("today"), e, loadToday, { title: "Couldn't load Today" });
+    // read-only copy: no check boxes, no hide buttons (nothing could be saved)
+    const strip = (l) => (l || []).map((i) => ({ ...i, actions: [] }));
+    data = { ...last.data, can_hide: false, hidden: 0, muted: 0, errors: [], overdue: strip(last.data.overdue), today: strip(last.data.today), week: strip(last.data.week) };
+    renderToday();
+    const t = new Date(last.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    const bar = document.getElementById("offlineBar");
+    bar.textContent = `${navigator.onLine === false ? "You're offline" : "Couldn't reach Family HQ"}: showing Today as it was ${t}. It updates when the connection is back.`;
+    bar.hidden = false;
+  }
+}
+window.addEventListener("online", () => loadToday());
+
+// ---------------------------------------------------------------- install card (HB-5): Android/Chrome install prompt, or the iPhone "Add to Home Screen" hint
+(() => {
+  const card = document.getElementById("installCard");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || /ParkerAppsAndroid\//.test(navigator.userAgent);
+  let gone = false;
+  try { gone = localStorage.getItem("hubInstallDismissed") === "1"; } catch { /* show it */ }
+  if (standalone || gone) return;
+  const show = (html, onInstall) => {
+    card.innerHTML = `<div class="head"><h2>Put Family HQ on your home screen</h2><a id="instNo" role="button" tabindex="0">Not now</a></div><p>${html}</p>${onInstall ? `<button type="button" class="btn primary" id="instGo">Install</button>` : ""}`;
+    card.hidden = false;
+    const no = () => { card.hidden = true; try { localStorage.setItem("hubInstallDismissed", "1"); } catch { /* fine */ } };
+    const n = document.getElementById("instNo"); n.onclick = no; n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); no(); } };
+    if (onInstall) document.getElementById("instGo").onclick = onInstall;
+  };
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    show("It opens like an app, without the browser bar, and still shows your last Today when the internet is down.", async () => {
+      card.hidden = true;
+      try { e.prompt(); await e.userChoice; } catch { /* the browser said no */ }
+    });
+  });
+  window.addEventListener("appinstalled", () => { card.hidden = true; });
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (iOS) show("In Safari, tap the Share button (the square with an arrow), then <b>Add to Home Screen</b>.");
+})();
+
+// ---------------------------------------------------------------- house-network banner (HB-10): /_hub/me says lan_path when the request came through LanPath
+fetch("/_hub/me", { credentials: "same-origin", cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => {
+  if (m && m.lan_path) document.getElementById("lanBanner").hidden = false;
+  // "Good morning, Alex!" (2026-12-08): the viewer's own name from access/people.json, by the phone's clock
+  if (m && m.name) {
+    const h = new Date().getHours(), g = document.getElementById("greet");
+    g.textContent = `${h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}, ${m.name}!`;
+    g.hidden = false;
+  }
+}).catch(() => {});
+
+// (The Ask box was taken off this page on 2026-11-04 at Alex's request: nobody in the family used it. The backend, /_hub/ask*, the Assistant
+// runner and the quota stay in place; to bring it back, restore the section from git history, commit "Hub: take the Ask box off the home page".)
+
+// ---------------------------------------------------------------- check-off + undo
+let toastTimer;
+function toast(html, undo) {
+  const t = document.getElementById("toast");
+  t.innerHTML = html + (undo ? ` <button type="button">Undo</button>` : "");
+  if (undo) t.querySelector("button").onclick = () => { t.classList.remove("show"); undo(); };
+  t.classList.add("show");
+  t.style.pointerEvents = undo ? "auto" : "none";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), undo ? 6000 : 3500);
+}
+
+// `stamp: true` on an action (Smart Home's buttons, SH-7): add the moment of the tap and a one-off nonce, so the app can refuse a replayed or old press.
+function stampOf() {
+  const b = crypto.getRandomValues(new Uint8Array(18));
+  return { ts: Date.now(), nonce: btoa(String.fromCharCode(...b)).replace(/[+]/g, "-").replace(/[/]/g, "_").replace(/=+$/, "") };
+}
+async function call(a, id) {
+  const body = a.body && a.stamp ? { ...a.body, ...stampOf() } : a.body;
+  const r = await fetch(a.path.replace("{id}", encodeURIComponent(id ?? "")), {
+    method: a.method, credentials: "same-origin",
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let j = null;
+  try { j = await r.json(); } catch {}
+  if (!r.ok) {
+    const err = new Error((j && j.error) || `HTTP ${r.status}`);
+    err.status = r.status;
+    throw err;
+  }
+  return j || {};
+}
+
+async function act(item, a, btn) {
+  btn.disabled = true;
+  try {
+    const res = await call(a);
+    const li = btn.closest("li");
+    li.classList.add("is-done");
+    if (btn.classList.contains("chk")) btn.textContent = "✓";
+    li.querySelectorAll(".end").forEach((e) => e.remove());
+    const verb = a.label === "Done" ? "Done" : a.label;
+    toast(`${esc(verb)}: ${esc(item.title)}`, a.undo && (async () => {
+      try { await call(a.undo, res.id); toast("Undone"); } catch (e) { toast(`Couldn't undo: ${esc(e.message)}`); }
+      loadToday();
+    }));
+  } catch (e) {
+    btn.disabled = false;
+    if (e.status === 401) toast(`Open ${esc(item.app_name)} and unlock it first, then try again.`);
+    else toast(`Couldn't save: ${esc(e.message)}`);
+  }
+}
+
+document.getElementById("today").addEventListener("click", (ev) => {
+  if (ev.target.closest("#hiddenBtn")) return showHidden();
+  const h = ev.target.closest("[data-hide]");
+  if (h) { ev.stopPropagation(); const it = items.get(h.dataset.hide); if (it) toggleHideMenu(it, h.closest("li")); return; }
+  const b = ev.target.closest("[data-act]");
+  if (b) {
+    ev.stopPropagation();
+    if (b.disabled || b.closest("li").classList.contains("is-done")) return;
+    const [id, n] = b.dataset.act.split("|");
+    const item = items.get(id);
+    return act(item, item.actions[Number(n)], b);
+  }
+  const go = ev.target.closest("[data-go]");
+  if (go && go.dataset.go) { if (go.dataset.ext) window.open(go.dataset.go, "_blank", "noopener"); else location.href = go.dataset.go; }
+});
+
+// ---------------------------------------------------------------- My calendars
+const calBtn = document.getElementById("calBtn"), calSheet = document.getElementById("calSheet"), calList = document.getElementById("calList");
+async function calLoad() {
+  try {
+    const r = await fetch("/_hub/calendars", { credentials: "same-origin" });
+    if (!r.ok) throw new Error("no calendars");
+    const c = await r.json();
+    calBtn.hidden = !(c.configured && c.can_save && c.calendars.length);     // hidden until the service account is set up
+    return c;
+  } catch { calBtn.hidden = true; return null; }
+}
+calBtn.addEventListener("click", async () => {
+  const c = await calLoad();
+  if (!c) return;
+  calList.innerHTML = c.calendars.map((x) => `<label><input type="checkbox" value="${esc(x.id)}"${x.selected ? " checked" : ""}><span class="sw" style="background:${esc(x.color)}"></span>${esc(x.name)}</label>`).join("");
+  familyUI.sheet.open(calSheet);
+});
+calSheet.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => familyUI.sheet.close(calSheet)));
+document.getElementById("calForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const selected = [...calList.querySelectorAll("input:checked")].map((i) => i.value);
+  try {
+    const r = await fetch("/_hub/calendars", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ selected }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    familyUI.sheet.close(calSheet);
+    toast("Saved");
+    loadToday();
+  } catch (err) { toast(`Couldn't save: ${esc(err.message)}`); }
+});
+
+// ---------------------------------------------------------------- slim app tiles
+// A tiny trend line under a tile when the app's summary carries spark: [numbers] (the hub already checked it: 2-30 finite numbers).
+function sparkSvg(a) {
+  if (!Array.isArray(a) || a.length < 2) return "";
+  const W = 96, H = 22, P = 2, lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), span = hi - lo || 1;
+  const pts = a.map(function (n, i) { return (P + i * (W - 2 * P) / (a.length - 1)).toFixed(1) + "," + (H - P - (n - lo) / span * (H - 2 * P)).toFixed(1); }).join(" ");
+  return '<svg class="spark" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Recent trend, from ' + a[0] + " to " + a[a.length - 1] + '"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+async function loadApps() {
+  const el = document.getElementById("apps");
+  try {
+    const r = await fetch("/_hub/apps", { credentials: "same-origin" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);   // was parsed unchecked: an error body made "apps.map is not a function"
+    let apps = await r.json();
+    allApps = apps;
+    // This person's own order and hidden apps (Arrange). Only what is SHOWN: a hidden app is still one search or one link away.
+    try {
+      const t = await (await fetch("/_hub/tiles", { credentials: "same-origin" })).json();
+      tiles = t;
+      arrBtn.hidden = !t.can_save;
+      arrFromHash();
+      const rank = new Map((t.order || []).map((k, i) => [k, i]));
+      const hid = new Set(t.hidden || []);
+      apps = apps.map((a, i) => ({ a, i })).filter(({ a }) => !hid.has(a.key))
+        .sort((x, y) => (rank.has(x.a.key) ? rank.get(x.a.key) : 1e6 + x.i) - (rank.has(y.a.key) ? rank.get(y.a.key) : 1e6 + y.i)).map(({ a }) => a);
+    } catch { /* an unarranged list is fine */ }
+    // v3 compact tiles: colour band with the app's line icon (emoji until the sprite loads), a pill only when the app reports a warning or a problem, one line.
+    el.innerHTML = apps.map((a) => {
+      const t = HomeCore.tileOf(a);
+      return `<a class="v3-tile mini" data-app="${esc(a.key)}" href="/${esc(a.key)}/">
+        <div class="v3-band"><span class="v3-icon" aria-hidden="true">${HomeCore.iconHtml(a.key, t.icon)}</span></div>
+        <div class="v3-body"><h3>${esc(t.name)}${t.tag ? `<span class="lock">${t.tag === "adults" ? "adults only" : esc(t.tag)}</span>` : ""}</h3>
+          ${t.pill ? `<span class="v3-pill ${t.pill.cls}">${esc(t.pill.text)}</span>` : ""}
+          ${a.error ? `<p class="err">${esc(a.error)}</p>` : t.text ? `<p>${esc(t.text)}</p>` : ""}
+          ${a.error ? "" : sparkSvg(a.spark)}</div>
+      </a>`;
+    }).join("");
+  } catch (e) {
+    familyUI.error(el, e, loadApps, { title: "Couldn't load the app list" });
+  }
+}
+
+// ---------------------------------------------------------------- Inbox line (Alex only; the 403 for everyone else hides it)
+const inboxLine = document.getElementById("inboxLine");
+async function inboxLoad() {
+  try {
+    const r = await fetch("/_hub/inbox/status", { credentials: "same-origin" });
+    if (!r.ok) throw new Error("not for this viewer");
+    const s = await r.json();
+    const when = s.never ? "not scanned yet" : s.hours_since_ok === 0 ? "scanned just now" : `scanned ${s.hours_since_ok} h ago`;
+    inboxLine.innerHTML = `Inbox: ${esc(s.in_progress ? "scanning now…" : when)}${s.last_error ? ` (last attempt failed: ${esc(s.last_error)})` : ""} · ` +
+      (s.manual || s.in_progress ? "a scan is queued" : `<a href="#" id="scanNow">Scan now</a>`);
+    inboxLine.hidden = false;
+    const a = document.getElementById("scanNow");
+    if (a) a.onclick = async (e) => {
+      e.preventDefault();
+      try { const k = await fetch("/_hub/inbox/scan-now", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" }); if (!k.ok) throw new Error(k.status); toast("Scan queued: new suggestions show up here in a few minutes"); inboxLoad(); }
+      catch (err) { toast(`Couldn't queue it: ${esc(err.message)}`); }
+    };
+  } catch { inboxLine.hidden = true; }
+}
+
+// ---------------------------------------------------------------- Arrange apps (/_hub/tiles: this person's order and hidden apps)
+let allApps = [], tiles = { order: [], hidden: [] };
+const arrBtn = document.getElementById("arrBtn"), arrSheet = document.getElementById("arrSheet"), arrList = document.getElementById("arrList");
+function arrRows(keys, off) {
+  const name = (k) => (allApps.find((a) => a.key === k) || { name: k }).name;
+  arrList.innerHTML = keys.map((k, i) => `<div class="rw${off.has(k) ? " off" : ""}" data-k="${esc(k)}"><label><input type="checkbox"${off.has(k) ? "" : " checked"}><span class="nm">${esc(name(k))}</span></label>
+    <button type="button" class="mv" data-up aria-label="Move ${esc(name(k))} up"${i === 0 ? " disabled" : ""}>▲</button><button type="button" class="mv" data-down aria-label="Move ${esc(name(k))} down"${i === keys.length - 1 ? " disabled" : ""}>▼</button></div>`).join("");
+}
+const arrKeys = () => [...arrList.querySelectorAll(".rw")].map((r) => r.dataset.k);
+const arrOff = () => new Set([...arrList.querySelectorAll(".rw")].filter((r) => !r.querySelector("input").checked).map((r) => r.dataset.k));
+arrBtn.addEventListener("click", () => {
+  const rank = new Map((tiles.order || []).map((k, i) => [k, i]));
+  const keys = allApps.map((a, i) => ({ k: a.key, i })).sort((x, y) => (rank.has(x.k) ? rank.get(x.k) : 1e6 + x.i) - (rank.has(y.k) ? rank.get(y.k) : 1e6 + y.i)).map((x) => x.k);
+  arrRows(keys, new Set(tiles.hidden || []));
+  familyUI.sheet.open(arrSheet);
+});
+// The phone bottom bar's More sheet links here as /#arrange (2026-12-09): open the sheet once the apps are known, then drop the hash.
+function arrFromHash() {
+  if (location.hash !== "#arrange" || arrBtn.hidden || !allApps.length) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  arrBtn.click();
+}
+window.addEventListener("hashchange", arrFromHash);
+arrList.addEventListener("click", (e) => {
+  const row = e.target.closest(".rw"); if (!row) return;
+  const up = e.target.closest("[data-up]"), down = e.target.closest("[data-down]");
+  if (!up && !down) return;
+  const keys = arrKeys(), i = keys.indexOf(row.dataset.k), j = up ? i - 1 : i + 1;
+  if (j < 0 || j >= keys.length) return;
+  [keys[i], keys[j]] = [keys[j], keys[i]];
+  const off = arrOff(); arrRows(keys, off);
+  const again = arrList.querySelector(`.rw[data-k="${CSS.escape(row.dataset.k)}"] ${up ? "[data-up]" : "[data-down]"}`); if (again && !again.disabled) again.focus();
+});
+arrList.addEventListener("change", (e) => { const row = e.target.closest(".rw"); if (row) row.classList.toggle("off", !e.target.checked); });
+arrSheet.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => familyUI.sheet.close(arrSheet)));
+async function arrSave(body) {
+  try {
+    const r = await fetch("/_hub/tiles", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    location.reload();                                       // the top bar is built on every page load, so a reload shows it all at once
+  } catch (err) { toast(`Couldn't save: ${esc(err.message)}`); }
+}
+document.getElementById("arrForm").addEventListener("submit", (e) => { e.preventDefault(); arrSave({ order: arrKeys(), hidden: [...arrOff()] }); });
+document.getElementById("arrReset").addEventListener("click", () => arrSave({ order: [], hidden: [] }));
+
+// ---------------------------------------------------------------- Search (/_hub/search: every app this person may see)
+const findQ = document.getElementById("findQ"), findOut = document.getElementById("findOut");
+let findTimer = 0, findSeq = 0;
+function findClear() { document.body.classList.remove("searching"); findOut.hidden = true; findOut.innerHTML = ""; }
+// HB-2: one chip per app that did not answer, so a missing result is explained. I3: a timeout reads the same ("<app> didn't answer").
+function findChips(errors) {
+  if (!errors.length) return "";
+  return `<p class="none">Some results are missing: ${errors.map((e) => `<span class="k">${esc(e.name)} didn't answer</span>`).join(" ")}</p>`;
+}
+function findRender(j) {
+  if (!j.groups.length) {
+    findOut.innerHTML = `<p class="none">Nothing found for “${esc(j.q)}”. Try one word, or part of a name.</p>${findChips(j.errors)}`;
+    return;
+  }
+  findOut.innerHTML = j.groups.map((g) => `<section><h3>${esc(g.name)}</h3><ul class="list">${g.results.map((r) => `<li class="hit"><a href="${esc(r.link)}"${r.external ? ' target="_blank" rel="noopener noreferrer"' : ""}>
+      <b>${r.kind ? `<span class="k">${esc(r.kind)}</span>` : ""}${esc(r.title)}</b>${r.detail ? `<span>${esc(r.detail)}</span>` : ""}</a></li>`).join("")}</ul></section>`).join("")
+    + findChips(j.errors);
+}
+async function findRun() {
+  const q = findQ.value.trim();
+  if (q.length < 2) return findClear();
+  const seq = ++findSeq;
+  document.body.classList.add("searching");
+  findOut.hidden = false;
+  try {
+    const r = await fetch(`/_hub/search?q=${encodeURIComponent(q)}`, { credentials: "same-origin" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (seq === findSeq) findRender(j);                      // a slower, older answer never replaces a newer one
+  } catch { if (seq === findSeq) findOut.innerHTML = `<p class="none">Search isn't answering. Try again in a moment.</p>`; }
+}
+findQ.addEventListener("input", () => { clearTimeout(findTimer); findTimer = setTimeout(findRun, 250); });
+document.getElementById("findForm").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(findTimer); findRun(); });
+findQ.addEventListener("keydown", (e) => { if (e.key === "Escape") { findQ.value = ""; findClear(); } });
+if (new URLSearchParams(location.search).get("search") === "1") findQ.focus();   // HB2-2: the "Search" shortcut on the installed icon
+document.addEventListener("keydown", (e) => { if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) { e.preventDefault(); findQ.focus(); } });
+
+// ---------------------------------------------------------------- What's new (dismissed per person: /_hub/whatsnew)
+const newBox = document.getElementById("whatsNew");
+async function newLoad() {
+  try {
+    const r = await fetch("/_hub/whatsnew", { credentials: "same-origin" });
+    if (!r.ok) throw new Error(r.status);
+    const { items } = await r.json();
+    // Around the house: the last two days of the one household event feed (/_hub/events). Not dismissible, it just ages out.
+    let evs = [];
+    try { const e = await fetch("/_hub/events?days=2&limit=6&hide=1", { credentials: "same-origin" }); if (e.ok) evs = (await e.json()).events || []; } catch { /* the changelog alone is fine */ }
+    if (!items.length && !evs.length) { newBox.hidden = true; return; }
+    const when = (iso) => new Date(iso).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    const evHtml = evs.length ? `<div class="head" style="margin-top:${items.length ? 14 : 0}px"><h2>Around the house</h2><span><a id="evClear" role="button" tabindex="0">Clear all</a> &middot; <a href="/notifications/">Notifications</a></span></div><ul>${evs.map((x) => `<li data-ev="${esc(x.id)}"><button type="button" class="evx" aria-label="Dismiss" style="float:right;min-width:44px;min-height:44px;background:none;border:0;color:inherit;font-size:18px;cursor:pointer">&#x2715;</button><b>${x.link ? `<a href="${esc(x.link)}">${esc(x.what)}</a>` : esc(x.what)}</b><span>${esc(when(x.at))}</span></li>`).join("")}</ul>` : "";
+    newBox.innerHTML = (items.length ? `<div class="head"><h2>What's new</h2><span><a href="/whatsnew/">Everything new</a> &middot; <a id="newDismiss" role="button" tabindex="0">Dismiss</a></span></div><ul>${items.map((i) => `<li><b>${i.link ? `<a href="${esc(i.link)}">${esc(i.title)}</a>` : esc(i.title)}</b><span>${esc(i.text)}</span></li>`).join("")}</ul>` : "") + evHtml;
+    newBox.hidden = false;
+    if (evs.length) fetch("/_hub/events/read", { method: "POST", credentials: "same-origin" }).catch(() => {});   // HB2-8: they have been shown
+    const go = async () => {
+      if (!evs.length) newBox.hidden = true; else newBox.querySelectorAll(".head, ul").forEach((n, i) => { if (i < 2 && items.length) n.remove(); });   // gone at once; a failed save only means it shows again next time
+      try { await fetch("/_hub/whatsnew/dismiss", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ through: items[0].id }) }); } catch { /* shows again */ }
+    };
+    const evPost = (body) => fetch("/_hub/events/dismiss", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+    newBox.querySelectorAll(".evx").forEach((b) => b.addEventListener("click", () => {
+      const li = b.closest("li"); evPost({ ids: [li.dataset.ev] }); const ul = li.parentNode; li.remove();
+      if (!ul.children.length) { ul.previousElementSibling.remove(); ul.remove(); if (!newBox.children.length) newBox.hidden = true; }
+    }));
+    const ec = document.getElementById("evClear");
+    if (ec) { const clr = () => { evPost({ all: true }); const h = ec.closest(".head"); h.nextElementSibling.remove(); h.remove(); if (!newBox.children.length) newBox.hidden = true; }; ec.onclick = clr; ec.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); clr(); } }; }
+    const d = document.getElementById("newDismiss");
+    if (d) { d.onclick = go; d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; }
+  } catch { newBox.hidden = true; }
+}
+
+// ---------------------------------------------------------------- "Our next adventure" (2026-12-09): Trips' next trip under the greeting
+async function advLoad() {
+  const el = document.getElementById("adventure");
+  try {
+    const r = await fetch("/_hub/adventure", { credentials: "same-origin", cache: "no-store" });
+    const c = r.ok ? HomeCore.adventureOf((await r.json()).trip) : null;
+    if (!c) { el.hidden = true; return; }
+    el.href = c.link;
+    el.classList.toggle("plain", c.plain);
+    el.innerHTML = `${c.cover ? `<img src="${esc(c.cover)}" alt="">` : ""}
+      <div class="adv-text"><span class="adv-kick">${esc(c.kicker)}</span><b class="adv-name">${esc(c.title)}</b>
+      <span class="adv-when">${esc([c.dates, c.when].filter(Boolean).join(" · "))}</span>${c.mountain ? `<span class="adv-mtn">⛰️ ${esc(c.mountain)}</span>` : ""}</div>`;
+    const img = el.querySelector("img");
+    if (img) img.addEventListener("error", () => { img.remove(); el.classList.add("plain"); });   // a cover that fails = the plain design
+    el.hidden = false;
+  } catch { el.hidden = true; }
+}
+
+// ---------------------------------------------------------------- "Your 2026" (2026-12-10): a card from Dec 26 to Jan 31 opening /year/
+async function yearLoad() {
+  const el = document.getElementById("yearCard");
+  try {
+    const r = await fetch("/_hub/year/card", { credentials: "same-origin", cache: "no-store" });
+    const c = r.ok ? await r.json() : null;
+    if (!c || !c.year || !c.link) { el.hidden = true; return; }
+    el.href = c.link;
+    el.innerHTML = `<span class="yrc-y">${esc(String(c.year))}</span><span class="yrc-t"><b>Your ${esc(String(c.year))} is ready</b><span>A look back at your year in the family apps</span></span>`;
+    el.hidden = false;
+  } catch { el.hidden = true; }
+}
+
+// ---------------------------------------------------------------- The time capsule (2026-12-11): Dec 24 - Jan 1 to write; a kid's own on their 18th birthday
+async function capsuleLoad() {
+  const el = document.getElementById("capsuleCard");
+  try {
+    const r = await fetch("/_hub/capsule/card", { credentials: "same-origin", cache: "no-store" });
+    const c = r.ok ? (await r.json()).card : null;
+    if (!c || !c.link) { el.hidden = true; return; }
+    el.href = c.link;
+    el.innerHTML = `<span class="yrc-y" aria-hidden="true">✉</span><span class="yrc-t"><b>${esc(c.title)}</b><span>${esc(c.text)}</span></span>`;
+    el.hidden = false;
+  } catch { el.hidden = true; }
+}
+
+// ---------------------------------------------------------------- The house critter (2026-12-13): its look from /_hub/critter, drawn by
+// HomeCore.critterSvg. No names ever come back; in December of a year it lived through it links to "what I grew into this year".
+async function critterLoad() {
+  const el = document.getElementById("critter");
+  try {
+    const r = await fetch("/_hub/critter", { credentials: "same-origin", cache: "no-store" });
+    const c = r.ok ? (await r.json()).critter : null;
+    if (!c) { el.hidden = true; return; }
+    el.title = HomeCore.critterLabel(c);
+    if (c.year && c.year.link) el.href = c.year.link; else el.removeAttribute("href");
+    el.classList.toggle("sprint", !!c.sprint);
+    el.innerHTML = `<span class="cr-box">${HomeCore.critterSvg(c)}</span>` +
+      (c.postcard ? `<span class="cr-card">Greetings from ${esc(c.postcard)}</span>` : "") +
+      (c.year && c.year.link ? `<span>What I grew into this year</span>` : "");
+    el.hidden = false;
+  } catch { el.hidden = true; }
+}
+
+const load = () => { loadToday(); loadApps(); calLoad(); inboxLoad(); newLoad(); advLoad(); yearLoad(); capsuleLoad(); critterLoad(); };
+load();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+{
+    "app":  "todo",
+    "about":  "Family to-do tasks: what is assigned to whom, due when. Reads, plus add a task and tick one off (both undoable). A kid can only add tasks for themselves and finish their own; the app decides.",
+    "tools":  [
+                  {
+                      "name":  "summary",
+                      "description":  "How many tasks are open across the family and how many are overdue (counts only).",
+                      "method":  "GET",
+                      "path":  "/api/summary",
+                      "risk":  "read"
+                  },
+                  {
+                      "name":  "my_tasks",
+                      "description":  "The asker\u0027s own open tasks, soonest first: title, due date and time, who gave it, repeat, checklist progress and any note.",
+                      "method":  "GET",
+                      "path":  "/api/tasks",
+                      "risk":  "read"
+                  },
+                  {
+                      "name":  "family_tasks",
+                      "description":  "Every person\u0027s open tasks plus how many are overdue per kid. Alex and Sam only; anyone else is refused.",
+                      "method":  "GET",
+                      "path":  "/api/tasks",
+                      "risk":  "read",
+                      "params":  {
+                                     "type":  "object",
+                                     "properties":  {
+                                                        "view":  {
+                                                                     "type":  "string",
+                                                                     "description":  "Always \u0027family\u0027"
+                                                                 },
+                                                        "assignee":  {
+                                                                         "type":  "string",
+                                                                         "description":  "Optional: one person\u0027s email"
+                                                                     }
+                                                    },
+                                     "required":  [
+                                                      "view"
+                                                  ]
+                                 }
+                  },
+                  {
+                      "name":  "changes",
+                      "description":  "What changed in To-do since a date, newest first (tasks made, given, finished, notes), with who did it. Use it for \u0027what\u0027s new\u0027 or \u0027what changed\u0027 questions about this app.",
+                      "method":  "GET",
+                      "path":  "/api/changes",
+                      "risk":  "read",
+                      "params":  {
+                                     "type":  "object",
+                                     "properties":  {
+                                                        "since":  {
+                                                                      "type":  "string",
+                                                                      "description":  "Start date, YYYY-MM-DD"
+                                                                  }
+                                                    },
+                                     "required":  [
+                                                      "since"
+                                                  ]
+                                 }
+                  },
+                  {
+                      "name":  "add_task",
+                      "description":  "Add a to-do task. Needs a short title; optional due_date (YYYY-MM-DD) and due_time (HH:MM, 24 hour). By default it is for the asker; Alex and Sam may pass assignee (a family member\u0027s email) to give it to someone else. A kid can only add tasks for themselves. Undo with undo_last (deletes it).",
+                      "method":  "POST",
+                      "path":  "/api/tasks",
+                      "risk":  "write",
+                      "params":  {
+                                     "type":  "object",
+                                     "properties":  {
+                                                        "title":  {
+                                                                      "type":  "string",
+                                                                      "in":  "body",
+                                                                      "free":  true,
+                                                                      "description":  "What to do, up to 80 plain characters"
+                                                                  },
+                                                        "due_date":  {
+                                                                         "type":  "string",
+                                                                         "in":  "body",
+                                                                         "description":  "Optional due date, YYYY-MM-DD",
+                                                                         "pattern":  "^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$"
+                                                                     },
+                                                        "due_time":  {
+                                                                         "type":  "string",
+                                                                         "in":  "body",
+                                                                         "description":  "Optional due time, HH:MM in 24 hour time",
+                                                                         "pattern":  "^[0-2][0-9]:[0-5][0-9]$"
+                                                                     },
+                                                        "assignee":  {
+                                                                         "type":  "string",
+                                                                         "in":  "body",
+                                                                         "description":  "Optional: a family member\u0027s email (Alex and Sam only)",
+                                                                         "pattern":  "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$"
+                                                                     }
+                                                    },
+                                     "required":  [
+                                                      "title"
+                                                  ]
+                                 },
+                      "undo":  {
+                                   "method":  "DELETE",
+                                   "path":  "/api/tasks/{id}"
+                               }
+                  },
+                  {
+                      "name":  "complete_task",
+                      "description":  "Mark one open task done (the asker\u0027s own, or any task if Alex or Sam). Pass the task id from my_tasks or family_tasks. A repeating task makes its next copy. Undo with undo_last (a kid can only undo a task a parent gave them within 2 minutes).",
+                      "method":  "POST",
+                      "path":  "/api/tasks/{id}/done",
+                      "risk":  "write",
+                      "params":  {
+                                     "type":  "object",
+                                     "properties":  {
+                                                        "id":  {
+                                                                   "type":  "integer",
+                                                                   "in":  "path",
+                                                                   "minimum":  1,
+                                                                   "maximum":  10000000,
+                                                                   "description":  "The task id"
+                                                               }
+                                                    },
+                                     "required":  [
+                                                      "id"
+                                                  ]
+                                 },
+                      "undo":  {
+                                   "method":  "POST",
+                                   "path":  "/api/tasks/{id}/reopen"
+                               }
+                  },
+                  {
+                      "name":  "saved_lists",
+                      "description":  "The family\u0027s saved checklists (for example \"Bedtime routine\"): each name and its steps. Anyone may read them.",
+                      "method":  "GET",
+                      "path":  "/api/templates",
+                      "risk":  "read"
+                  },
+                  {
+                      "name":  "family_goal",
+                      "description":  "The family goal this week (\"5 tasks each = movie night\"): the reward and counts. A kid gets the family total and their own count only.",
+                      "method":  "GET",
+                      "path":  "/api/goal",
+                      "risk":  "read"
+                  }
+              ]
+}

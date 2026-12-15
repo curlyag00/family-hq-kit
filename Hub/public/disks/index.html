@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Disk health · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<!-- Disk health in the family look (2026-11-22, Alex: "match my existing apps"). The hub serves this page at /scrutiny/ (Alex only);
+     the data comes from Scrutiny through the hub's proxy (/scrutiny/api/...). Scrutiny's own screen stays at /scrutiny/web/. Read-only. -->
+<style>
+  /* v3 (2026-12-05): headline card, a tile per drive; tapping a tile shows that drive's card */
+  .dk-tiles { margin: 0 0 14px; }
+  .v3-tile.sel { outline: 3px solid var(--tile); outline-offset: 2px; }
+  .dk-card[hidden] { display: none; }
+  .dk-hero[data-tone="bad"] h2 { color: var(--bad); } .dk-hero[data-tone="warn"] h2 { color: var(--warn); }
+  .dhead { display: flex; align-items: flex-start; gap: 10px; }
+  .dhead .main { flex: 1; min-width: 0; }
+  .dhead h2 { font-size: 17px; margin: 0; }
+  .dhead .sub { display: block; color: var(--faint); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin-top: 5px; background: var(--good); }
+  .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .tiles { margin-top: 12px; }
+  .spark { margin-top: 12px; }
+  .spark svg { width: 100%; height: 46px; display: block; }
+  .spark path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  details.more { margin-top: 10px; border-top: 1px solid var(--line); }
+  details.more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 13.5px; font-weight: 600; list-style: none; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::after { content: "▾"; margin-left: 6px; color: var(--faint); }
+  details.more[open] > summary::after { content: "▴"; }
+  .watch { list-style: none; margin: 0; padding: 0; }
+  .watch li { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+  .watch li:first-child { border-top: 0; }
+  .watch .n { flex: 1; min-width: 0; }
+  .watch .n b { font-weight: 600; } .watch .n span { display: block; color: var(--faint); font-size: 12px; line-height: 1.4; }
+  .watch .val { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .watch .val.warn { color: var(--warn); } .watch .val.bad { color: var(--bad); }
+  table.all { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+  table.all th, table.all td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.all th { color: var(--faint); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; border-top: 0; }
+  table.all td.r, table.all th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .when { font-size: 12px; color: var(--faint); margin-top: 14px; }
+  .foot { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body data-app="scrutiny">
+<div class="wrap wide">
+  <header class="page-head">
+    <div class="kicker">The HQ PC's drives</div>
+    <h1>Disk health</h1>
+  </header>
+  <div id="top" aria-live="polite"></div>
+  <div class="drives" id="drives"></div>
+  <p class="when" id="when"></p>
+  <div class="foot">
+    <a class="chip" href="/scrutiny/web/">Scrutiny's own page (full history charts)</a>
+    <a class="chip" href="/tech/">Tech page</a>
+  </div>
+</div>
+<script src="/_shared/ui.js"></script>
+<script src="/disks/v3.js"></script>
+<script>
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ui = window.familyUI;
+const API = "/scrutiny/api";
+const getJson = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.json(); };
+
+// ---- plain words
+const size = (b) => b >= 1e12 ? `${Math.round(b / 1e12 * 10) / 10} TB`.replace(".0 ", " ") : `${Math.round(b / 1e9)} GB`;
+const age = (h) => {
+  if (!(h > 0)) return "–";
+  const y = h / 8766;
+  if (y >= 1) return `${y.toFixed(1)} yr`;
+  const m = h / 730.5;
+  return m >= 1 ? `${Math.floor(m)} mo` : `${Math.round(h / 24)} days`;
+};
+const ago = (iso) => {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 2) return "just now";
+  if (min < 90) return `${min} min ago`;
+  const h = Math.round(min / 60);
+  return h < 36 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
+};
+const when = (iso) => new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const BRAND = [[/^TOSHIBA/i, "Toshiba"], [/^WDC|^WD/i, "WD"], [/^Samsung/i, "Samsung"], [/^CT\d|Crucial/i, "Crucial"], [/^ST\d|Seagate/i, "Seagate"]];
+function kind(d) {
+  if (d.device_protocol === "NVMe") return "NVMe SSD";
+  if (d.rotational_speed > 0) return "hard drive";
+  return "SSD";
+}
+function title(d) {
+  const b = (BRAND.find(([re]) => re.test(d.model_name || "")) || [null, ""])[1];
+  return `${b ? b + " " : ""}${size(d.capacity)} ${kind(d)}`;
+}
+// Scrutiny's status bits: device 1 = the drive's own SMART check failed, 2 = Scrutiny's failure-rate rules failed.
+// Attribute: 1 = failed SMART, 2 = Scrutiny warning, 4 = failed Scrutiny.
+const devTone = (s) => (s & 1 ? "bad" : s & 2 ? "warn" : "good");
+const devWord = (s) => (s & 1 ? "Failing" : s & 2 ? "Watch it" : "Passed");
+const attrTone = (s) => (s & 1 || s & 4 ? "bad" : s & 2 ? "warn" : "");
+const tempTone = (t, rpm) => ({ hot: "bad", warm: "warn" })[DisksV3.heat(t, rpm)] || "";   // same limits as the push and the Tech row (v3.js)
+
+// The readings that actually predict a dying drive, in plain words. Everything else is in "All readings".
+const WATCH_ATA = {
+  5: ["Moved bad sectors", "Spots the drive has given up on and replaced. A few is OK; a number that keeps growing is not."],
+  197: ["Sectors waiting to be checked", "Spots the drive could not read. Should be 0."],
+  198: ["Sectors it could not fix", "Should be 0. Anything else means some data was lost."],
+  187: ["Errors it could not correct", "Should be 0."],
+  188: ["Commands that timed out", "Usually a cable or power hiccup."],
+  199: ["Cable errors", "Data garbled on the way to the computer: usually the cable, not the drive."],
+  12: ["Times switched on", null],
+};
+const WATCH_NVME = {
+  percentage_used: ["Wear", "How much of its rated writing life is used. 100% is the rated end, not a failure.", (v) => v + "%"],
+  available_spare: ["Spare space left", "Reserve blocks it can swap in. Starts at 100%.", (v) => v + "%"],
+  media_errors: ["Data errors", "Should be 0.", null],
+  critical_warning: ["Critical warnings", "Should be 0.", null],
+  unsafe_shutdowns: ["Power cut without warning", "Times it lost power suddenly (power cuts, hard resets).", null],
+  power_cycles: ["Times switched on", null, null],
+};
+
+function sparkline(hist) {
+  const pts = (hist || []).filter((p) => p && p.temp > 0);
+  if (pts.length < 2) return "";
+  const ts = pts.map((p) => p.temp), lo = Math.min(...ts), hi = Math.max(...ts), span = Math.max(hi - lo, 4);
+  const mid = (lo + hi) / 2, top = mid + span / 2, W = 300, H = 46, pad = 4;
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${(i / (pts.length - 1) * W).toFixed(1)},${(pad + (top - p.temp) / span * (H - 2 * pad)).toFixed(1)}`).join("");
+  const first = new Date(pts[0].date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `<div class="spark" aria-label="Temperature since ${esc(first)}: ${lo} to ${hi} °C">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>
+    <div class="lbl"><span>Temperature since ${esc(first)}</span><span>${lo === hi ? `${lo} °C` : `${lo}–${hi} °C`}</span></div></div>`;
+}
+
+function driveCard(wwn, x) {
+  const d = x.device, s = x.smart || {}, tone = devTone(d.device_status);
+  return `<section class="card dk-card" id="d-${esc(wwn)}"${sel === wwn ? "" : " hidden"}>
+    <div class="dhead"><span class="dot ${tone}"></span><div class="main">
+      <h2>${esc(title(d))}</h2>
+      <span class="sub">${esc(d.model_name)} · ${esc((d.device_name || "").replace("/dev/", ""))}${d.serial_number ? ` · serial ${esc(d.serial_number)}` : ""}</span>
+    </div>${tone !== "good" ? `<span class="tag ${tone}">${devWord(d.device_status)}</span>` : ""}</div>
+    <div class="tiles four">
+      <div class="tile"><div class="v ${tone}">${devWord(d.device_status)}</div><div class="l">Health</div></div>
+      <div class="tile"><div class="v ${tempTone(s.temp, d.rotational_speed)}">${s.temp ? s.temp + "°" : "–"}</div><div class="l">Temp °C</div></div>
+      <div class="tile"><div class="v">${age(s.power_on_hours)}</div><div class="l">Powered on</div></div>
+      <div class="tile"><div class="v">${esc(size(d.capacity))}</div><div class="l">Size</div></div>
+    </div>
+    ${sparkline(x.temp_history)}
+    <details class="more" data-wwn="${esc(wwn)}"><summary>What the drive reports</summary><div class="body"></div></details>
+  </section>`;
+}
+
+async function details(el) {
+  const body = el.querySelector(".body"), wwn = el.dataset.wwn;
+  if (body.dataset.loaded) return;
+  ui.loading(body, 3);
+  try {
+    const j = await getJson(`${API}/device/${encodeURIComponent(wwn)}/details`);
+    const r = ((j.data && j.data.smart_results) || [])[0], meta = j.metadata || {};
+    if (!r) return ui.empty(body, "No readings from this drive yet. The next check is within 30 minutes.");
+    const nvme = (j.data.device || {}).device_protocol === "NVMe";
+    const attrs = r.attrs || {}, W = nvme ? WATCH_NVME : WATCH_ATA;
+    const raw = (a) => (a.raw_string != null && a.raw_string !== "" ? a.raw_string : a.raw_value != null ? a.raw_value : a.value);
+    const watch = Object.entries(W).filter(([k]) => attrs[k]).map(([k, [name, help, fmt]]) => {
+      const a = attrs[k], v = nvme ? a.value : raw(a), t = attrTone(a.status);
+      return `<li><div class="n"><b>${esc(name)}</b>${help ? `<span>${esc(help)}</span>` : ""}</div><div class="val ${t}">${esc(fmt ? fmt(v) : String(v).split(" ")[0])}</div></li>`;
+    }).join("");
+    const flagged = Object.values(attrs).filter((a) => a.status);
+    const all = Object.entries(attrs).map(([k, a]) => {
+      const m = meta[k] || {}, t = attrTone(a.status);
+      return `<tr><td>${esc(m.display_name || k)}</td><td class="r">${esc(nvme ? a.value : raw(a))}</td><td class="r">${t ? `<span class="tag ${t}">${t === "bad" ? "fail" : "watch"}</span>` : "ok"}</td></tr>`;
+    }).join("");
+    body.innerHTML = `
+      <div class="banner ${flagged.length ? (flagged.some((a) => attrTone(a.status) === "bad") ? "bad" : "warn") : "good"}">${flagged.length
+        ? `${flagged.length} reading${flagged.length > 1 ? "s" : ""} flagged. Marked below.`
+        : "Every reading is within normal range."} Last read ${esc(when(r.date))}.</div>
+      <ul class="watch">${watch}</ul>
+      <details class="more"><summary>All ${Object.keys(attrs).length} readings</summary>
+        <table class="all"><thead><tr><th>Reading</th><th class="r">Value</th><th class="r">Status</th></tr></thead><tbody>${all}</tbody></table>
+      </details>`;
+    body.dataset.loaded = "1";
+  } catch (e) { ui.error(body, e, () => details(el)); }
+}
+
+let sel;   // the drive whose card is showing (undefined until the first load picks one)
+async function load() {
+  const top = document.getElementById("top"), list = document.getElementById("drives");
+  ui.loading(top, 2); list.innerHTML = "";
+  let sum;
+  try { sum = (await getJson(`${API}/summary`)).data.summary; }
+  catch (e) { return ui.error(top, e, load, { title: "Couldn't reach Scrutiny", message: "The disk checker isn't answering (services ScrutinyWeb / ScrutinyInflux). The drives themselves are not affected." }); }
+  const ds = Object.entries(sum || {}).filter(([, x]) => x.device && !x.device.archived)
+    .sort(([, a], [, b]) => (b.device.device_status - a.device.device_status) || (b.device.capacity - a.device.capacity));
+  if (!ds.length) return ui.empty(top, "No drives reported yet. The first check runs 5 minutes after start-up, then every 30 minutes.");
+  const latest = ds.map(([, x]) => x.smart && x.smart.collector_date).filter(Boolean).sort().pop();
+  const hot = Math.max(...ds.map(([, x]) => (x.smart && x.smart.temp) || 0));
+  const h = DisksV3.headline(ds.map(([, x]) => ({ status: x.device.device_status, temp: x.smart && x.smart.temp, rpm: x.device.rotational_speed, checked: x.smart && x.smart.collector_date })));
+  if (sel === undefined) sel = h.tone === "good" || !ds[0][1].device.device_status ? null : ds[0][0];   // a drive in trouble opens by itself
+  top.innerHTML = `<section class="v3-hero dk-hero" data-tone="${h.tone}"><div><div class="v3-k">Health check</div><h2>${esc(h.title)}</h2>
+    <p>${h.line ? esc(h.line) + " " : ""}Hottest ${hot ? hot + "°" : "–"} · checked ${latest ? esc(ago(latest)) : "never"}.</p></div>
+    <div class="v3-side">${ui.ring(h.pct, `${h.healthy} of ${h.total} drives healthy`, 96)}<span>${h.healthy} of ${h.total} healthy</span></div></section>`;
+  const tiles = `<div class="v3-grid mini dk-tiles">${ds.map(([w, x]) => {
+    const d = x.device, s = x.smart || {}, [tile, icon] = DisksV3.look(d.device_protocol, d.rotational_speed), p = DisksV3.pill(d.device_status, s.temp, d.rotational_speed);
+    return `<button type="button" class="v3-tile mini${sel === w ? " sel" : ""}" data-go="${esc(w)}" aria-pressed="${sel === w}" aria-controls="d-${esc(w)}" style="--tile:var(--${tile})"><div class="v3-band"><span class="v3-icon" aria-hidden="true">${icon}</span></div>
+      <div class="v3-body"><h3>${esc(title(d))}</h3><span class="v3-pill ${p.cls}">${esc(p.text)}</span><p>${s.temp ? s.temp + "° · " : ""}${esc(age(s.power_on_hours))} on</p></div></button>`;
+  }).join("")}</div>`;
+  list.innerHTML = tiles + ds.map(([w, x]) => driveCard(w, x)).join("");
+  list.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => {
+    sel = sel === b.dataset.go ? null : b.dataset.go;
+    list.querySelectorAll("[data-go]").forEach((t) => { const on = t.dataset.go === sel; t.classList.toggle("sel", on); t.setAttribute("aria-pressed", String(on)); });
+    list.querySelectorAll(".dk-card").forEach((c) => (c.hidden = c.id !== `d-${sel}`));
+  }));
+  list.querySelectorAll("details.more[data-wwn]").forEach((el) => el.addEventListener("toggle", () => el.open && details(el)));
+  document.getElementById("when").textContent = latest ? `Last read ${when(latest)}. Checked every 30 minutes; this page only reads.` : "";
+}
+load();
+</script>
+</body>
+</html>

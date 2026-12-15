@@ -1,0 +1,4 @@
+/* {{NAME}}'s own layer, after the shared family.css. Use tokens (var(--surface)), never raw hex. */
+.add { display: flex; gap: 8px; margin-bottom: 14px; }
+.add input[type=text] { flex: 1; min-width: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

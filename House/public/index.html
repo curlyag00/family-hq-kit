@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House</title>
+<meta name="description" content="Upkeep schedule, appliance register and project budget for the Parker house.">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b1220">
+<script src="_shared/theme.js"></script>
+<link rel="stylesheet" href="_shared/family.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="_shared/print.css" media="print">
+<script src="_shared/nav.js" defer></script>
+</head>
+<body data-app="house">
+<nav class="subtabs icons" aria-label="House sections">
+    <a href="#today" data-tab="today"><span class="ic" aria-hidden="true">📅</span><span class="lb">Today</span></a>
+    <a href="#upkeep" data-tab="upkeep"><span class="ic" aria-hidden="true">🧰</span><span class="lb">Upkeep</span></a>
+    <a href="#things" data-tab="things"><span class="ic" aria-hidden="true">🛋️</span><span class="lb">Things</span></a>
+    <a href="#inventory" data-tab="inventory"><span class="ic" aria-hidden="true">📦</span><span class="lb">Inventory</span></a>
+    <a href="#projects" data-tab="projects"><span class="ic" aria-hidden="true">🏗️</span><span class="lb">Projects</span></a>
+    <a href="#decisions" data-tab="decisions"><span class="ic" aria-hidden="true">🤔</span><span class="lb">Decisions</span></a>
+    <a href="#pets" data-tab="pets"><span class="ic" aria-hidden="true">🐾</span><span class="lb">Pets</span></a>
+    <a href="3d.html" data-tab="3d"><span class="ic" aria-hidden="true">🧊</span><span class="lb">3D</span></a>
+  </nav>
+<div class="wrap wide">
+  <header class="page-head">
+    <div class="kicker">Parker house</div>
+    <h1>House</h1>
+  </header>
+
+
+  <main id="view" tabindex="-1"></main>
+</div>
+
+<dialog id="sheet" class="sheet">
+  <div class="sheet-inner">
+    <header class="sheet-head">
+      <h2 id="sheet-title"></h2>
+      <button class="icon-btn" data-dismiss aria-label="Close">&times;</button>
+    </header>
+    <div id="sheet-body"></div>
+  </div>
+</dialog>
+
+<script src="_shared/ui.js"></script>
+<script src="_shared/upload.js"></script>
+<script src="_shared/photos.js"></script>
+<script src="lifecycle.js"></script>
+<script src="v3.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

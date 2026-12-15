@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What Family HQ knows about me · Family HQ</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b1220">
+<script src="/_shared/theme.js"></script>
+<link rel="stylesheet" href="/_shared/family.css">
+<script src="/_shared/nav.js" defer></script>
+<style>
+  .stack { display: grid; gap: 14px; margin-top: 14px; }
+  .plain p { margin: 0 0 10px; }
+  .plain ul { margin: 0 0 10px; padding-left: 20px; }
+  .plain li { margin: 4px 0; }
+  table.kn { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.kn th, table.kn td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line, #2a3446); }
+  table.kn th { color: var(--muted, inherit); font-weight: 600; border-top: 0; }
+  table.kn td.n, table.kn th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+  .tile { padding: 12px; border: 1px solid var(--line, #2a3446); border-radius: 12px; }
+  .tile .v { font-size: 22px; font-weight: 700; }
+  .tile .l { color: var(--muted, inherit); font-size: 13px; }
+  .ev { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--muted, inherit); word-break: break-word; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body data-app="hub">
+<div class="wrap">
+  <header class="page-head">
+    <div class="kicker">Family HQ</div>
+    <h1>What Family HQ knows about me</h1>
+    <p class="lede">Family HQ notices where apps get in your way, so Dad can fix the clumsy bits. It never keeps what you type.</p>
+  </header>
+  <div class="stack">
+    <section class="card plain">
+      <h2>What is kept</h2>
+      <ul>
+        <li>Which page or tab you opened, and how long it was on screen.</li>
+        <li>That you started a form and left without sending it (just the form's name).</li>
+        <li>That a search found nothing (not the words you searched for).</li>
+        <li>That you tapped something that isn't a button (which part of the page, never its words).</li>
+        <li>That a page took longer than 3 seconds to load, and the app's own error messages.</li>
+        <li>Whether it was a phone, tablet, computer or TV.</li>
+      </ul>
+      <h2>What is never kept</h2>
+      <ul>
+        <li>Anything you type: messages, searches, notes, names, numbers.</li>
+        <li>What is on the screen: your grades, money, photos or anything else inside an app.</li>
+      </ul>
+      <p>It is kept for 90 days, then deleted. You see your own here; Dad sees only how many each person has, not the details.</p>
+    </section>
+    <div id="body"><div class="card"><div class="skel" style="height:52px"></div></div></div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const KIND = { view: "pages opened", form: "forms left unsent", search0: "searches with no results", deadtap: "taps on things that aren't buttons", slow: "slow loads", error: "app errors" };
+const DEV = { phone: "phone", tablet: "tablet", desktop: "computer", tv: "TV" };
+const line = (e) => {
+  const when = new Date(e.t).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const what = e.type === "view" ? `opened ${e.page || "the front page"} for ${Math.max(1, Math.round((e.ms || 0) / 1000))} s`
+    : e.type === "form" ? `left the form "${e.form}" unsent` : e.type === "search0" ? "a search found nothing"
+    : e.type === "deadtap" ? `tapped ${e.sel}` : e.type === "slow" ? `waited ${(e.ms / 1000).toFixed(1)} s for the page`
+    : `the app had an error: ${e.msg}`;
+  return `<li><div class="row"><div class="main"><div class="title">${esc(e.app)} <span class="sub">${esc(when)} · ${esc(DEV[e.d] || e.d)}</span></div><span class="ev">${esc(what)}</span></div></div></li>`;
+};
+(async () => {
+  const body = $("body");
+  try {
+    const r = await fetch("/_hub/usage/mine", { credentials: "same-origin", cache: "no-store" });
+    if (r.status === 401) { body.innerHTML = `<div class="card"><p>Sign in to Family HQ to see what it knows about you. Nothing is kept for visitors who are not signed in.</p></div>`; return; }
+    if (!r.ok) throw new Error(r.status);
+    const m = await r.json();
+    if (!m.total) { body.innerHTML = `<div class="card"><p>Nothing yet, ${esc(m.name)}. Use the apps as normal; this page fills in as you go.</p></div>`; return; }
+    const tiles = Object.keys(KIND).map((k) => `<div class="tile"><div class="v">${(m.kinds[k] || 0).toLocaleString()}</div><div class="l">${KIND[k]}</div></div>`).join("");
+    const devs = Object.entries(m.devices).map(([d, n]) => `${n.toLocaleString()} on a ${esc(DEV[d] || d)}`).join(", ");
+    const apps = m.apps.map((a) => `<tr><td>${esc(a.app)}</td><td class="n">${a.views}</td><td class="n">${a.minutes}</td><td class="n">${a.forms}</td><td class="n">${a.search0}</td><td class="n">${a.deadtaps}</td><td class="n">${a.slow + a.errors}</td></tr>`).join("");
+    body.innerHTML = `<div class="stack">
+      <section class="card"><h2>Your last ${m.days} days, ${esc(m.name)}</h2><div class="tiles">${tiles}</div><p class="sub" style="margin-top:10px">${m.total.toLocaleString()} things noted: ${devs}.</p></section>
+      <section class="card"><h2>By app</h2><div class="scroll"><table class="kn"><thead><tr><th>App</th><th class="n">Pages</th><th class="n">Minutes</th><th class="n">Forms left</th><th class="n">Empty searches</th><th class="n">Dead taps</th><th class="n">Slow / errors</th></tr></thead><tbody>${apps}</tbody></table></div></section>
+      <section class="card flush"><h2>The latest 30, exactly as kept</h2><ul class="list">${m.latest.map(line).join("")}</ul></section></div>`;
+  } catch (e) {
+    body.innerHTML = `<div class="card"><p>Could not load this right now (${esc(e.message)}).</p></div>`;
+  }
+})();
+</script>
+</body>
+</html>

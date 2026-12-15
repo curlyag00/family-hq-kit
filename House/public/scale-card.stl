@@ -1,0 +1,254 @@
+solid house_scale_card_20cm
+  facet normal 0 0 -1
+    outer loop
+      vertex 0 0 0
+      vertex 0 40 0
+      vertex 220 40 0
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex 0 0 0
+      vertex 220 40 0
+      vertex 220 0 0
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 0 0 1.6
+      vertex 220 0 1.6
+      vertex 220 40 1.6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 0 0 1.6
+      vertex 220 40 1.6
+      vertex 0 40 1.6
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 0 0 0
+      vertex 220 0 0
+      vertex 220 0 1.6
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 0 0 0
+      vertex 220 0 1.6
+      vertex 0 0 1.6
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 0 40 0
+      vertex 0 40 1.6
+      vertex 220 40 1.6
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 0 40 0
+      vertex 220 40 1.6
+      vertex 220 40 0
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex 0 0 0
+      vertex 0 0 1.6
+      vertex 0 40 1.6
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex 0 0 0
+      vertex 0 40 1.6
+      vertex 0 40 0
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 220 0 0
+      vertex 220 40 0
+      vertex 220 40 1.6
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 220 0 0
+      vertex 220 40 1.6
+      vertex 220 0 1.6
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex 7 0 1.6
+      vertex 7 40 1.6
+      vertex 13 40 1.6
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex 7 0 1.6
+      vertex 13 40 1.6
+      vertex 13 0 1.6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 7 0 2.8
+      vertex 13 0 2.8
+      vertex 13 40 2.8
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 7 0 2.8
+      vertex 13 40 2.8
+      vertex 7 40 2.8
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 7 0 1.6
+      vertex 13 0 1.6
+      vertex 13 0 2.8
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 7 0 1.6
+      vertex 13 0 2.8
+      vertex 7 0 2.8
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 7 40 1.6
+      vertex 7 40 2.8
+      vertex 13 40 2.8
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 7 40 1.6
+      vertex 13 40 2.8
+      vertex 13 40 1.6
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex 7 0 1.6
+      vertex 7 0 2.8
+      vertex 7 40 2.8
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex 7 0 1.6
+      vertex 7 40 2.8
+      vertex 7 40 1.6
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 13 0 1.6
+      vertex 13 40 1.6
+      vertex 13 40 2.8
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 13 0 1.6
+      vertex 13 40 2.8
+      vertex 13 0 2.8
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex 207 0 1.6
+      vertex 207 40 1.6
+      vertex 213 40 1.6
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex 207 0 1.6
+      vertex 213 40 1.6
+      vertex 213 0 1.6
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 207 0 2.8
+      vertex 213 0 2.8
+      vertex 213 40 2.8
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex 207 0 2.8
+      vertex 213 40 2.8
+      vertex 207 40 2.8
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 207 0 1.6
+      vertex 213 0 1.6
+      vertex 213 0 2.8
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex 207 0 1.6
+      vertex 213 0 2.8
+      vertex 207 0 2.8
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 207 40 1.6
+      vertex 207 40 2.8
+      vertex 213 40 2.8
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 207 40 1.6
+      vertex 213 40 2.8
+      vertex 213 40 1.6
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex 207 0 1.6
+      vertex 207 0 2.8
+      vertex 207 40 2.8
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex 207 0 1.6
+      vertex 207 40 2.8
+      vertex 207 40 1.6
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 213 0 1.6
+      vertex 213 40 1.6
+      vertex 213 40 2.8
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 213 0 1.6
+      vertex 213 40 2.8
+      vertex 213 0 2.8
+    endloop
+  endfacet
+endsolid house_scale_card_20cm
