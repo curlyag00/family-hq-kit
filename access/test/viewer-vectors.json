@@ -2,69 +2,69 @@
  "_note": "Made by make-viewer-keys-style throwaway keys in make-viewer-vectors.js; read by viewer.test.js and test_viewer.py.",
  "now": 1765700000,
  "pubkeys": [
-  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAfUwVwzv0+fJ2VQB5S49qxzWZh4+kogztEVTaRQk4Sv4=\n-----END PUBLIC KEY-----\n",
-  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA5TmTQ/QOVj18/YdnenG681DgANfycwj57cof2RSnrmo=\n-----END PUBLIC KEY-----\n"
+  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAUZz54Qx5TGTcC8fUAzZu6N1XcwZVGBHtLfchIEdyR4g=\n-----END PUBLIC KEY-----\n",
+  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAOUKaSUx96m2FgpkWd+CmSm6mQCw9mAWKymcEGPj8PIE=\n-----END PUBLIC KEY-----\n"
  ],
  "cases": [
   {
    "name": "valid (hub key)",
-   "signed": "alex@example.com|1765700000|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "signed": "alex@example.com|1765700000|BneHsaGH3-l_YJ7BOYltPJ_TQy1NpuftFnLdrb-HqF7HZ1d7oUrbjCWO2oOPCWIceyZo24RVR2j5yYiNW8v-Ag",
    "plain": "alex@example.com",
    "verdict": "ok",
    "reason": ""
   },
   {
    "name": "valid (Assistant key), header in other case and spaces",
-   "signed": "alex@example.com|1765699990|92Fihh4wLhLXw8DYC58yCxaBfadHVehFJO_8A28UCSSgmFPoU3VXvGL7k4uPTp0ywxVgKuomnZdSBhtML7qrCQ",
+   "signed": "alex@example.com|1765699990|oK8aK-34PXN-R8zMKH8ZmsWvrd1Jkzu6dOUm061yP3V1OlRy-BPnV5FLi4gXMzceC0sywaNrA3EYYA0mDcoUCg",
    "plain": " ALEX@example.com ",
    "verdict": "ok",
    "reason": ""
   },
   {
    "name": "59 s old",
-   "signed": "alex@example.com|1765699941|eQGLJpgT0GVYG6DxMr-nIVPv0LlUT9GR-y_nqfCp0jqzs1CwcNnQfRWMudZJ-kdBxBQ6pC1CaJUGdm6a_fS6Ag",
+   "signed": "alex@example.com|1765699941|_CwZGfyi_Yt7clMv_S7J201xNobHlZ_tujIqTLEyNSF9FAhz8sG_0yqwdLve4kInN_ZSa8vC3bQd3C-Su51WCQ",
    "plain": "alex@example.com",
    "verdict": "ok",
    "reason": ""
   },
   {
    "name": "expired",
-   "signed": "alex@example.com|1765699939|ifoEXSWJyVAcPu-TIcGRoXr_A_cRK9IX0WCAYzwK2DjAVhs8TlPEugeMXG1c1xsJ04Fa-5GBeIK6ZtoR6dNzAQ",
+   "signed": "alex@example.com|1765699939|XDVWbEoxJlWd29lxSexi5pNBPTPVHZx4eoiNTlMu6Iz-7qkIHgF3SEUEZVB3WLmFOnHm2fIPQ8Vx5UN403-hBA",
    "plain": "alex@example.com",
    "verdict": "bad",
    "reason": "expired"
   },
   {
    "name": "from the future",
-   "signed": "alex@example.com|1765700030|OMRLYTXVS6Js-qdAHcP--WTUaI7mPFwHzSA32P2UnE9fl6858k-2bQOjFq0YdbsNT6yndvY-haOF_TjRgBBFBw",
+   "signed": "alex@example.com|1765700030|LM8LerLU0FLvoMI8sywn_STn9QwF9pSF1uGZ0mrYhcbA8LHvZBJMUHPUCUcN_EuSSZYi1gGutrXs2QARQdyqDA",
    "plain": "alex@example.com",
    "verdict": "bad",
    "reason": "from the future"
   },
   {
    "name": "wrong key",
-   "signed": "alex@example.com|1765700000|OCILFrx9P0jcPQV1FnHrDbEA3AJ5nDPS-yz9hDfrc_0Sc7VtnVl9oq2NQJhdI68BSFdbeEpGnLxvV3px1cWDDg",
+   "signed": "alex@example.com|1765700000|EPCTs9wP1FuONUNDefvC_P_ENsEGHZjX_hQE9MQt6k2e3h8gbfwfu1VE23R2NjqLDioyCQOcnyYFbzX29rSVDg",
    "plain": "alex@example.com",
    "verdict": "bad",
    "reason": "bad signature"
   },
   {
    "name": "tampered email",
-   "signed": "kid@example.com|1765700000|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "signed": "kid@example.com|1765700000|BneHsaGH3-l_YJ7BOYltPJ_TQy1NpuftFnLdrb-HqF7HZ1d7oUrbjCWO2oOPCWIceyZo24RVR2j5yYiNW8v-Ag",
    "plain": "kid@example.com",
    "verdict": "bad",
    "reason": "bad signature"
   },
   {
    "name": "tampered time",
-   "signed": "alex@example.com|1765699999|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "signed": "alex@example.com|1765699999|BneHsaGH3-l_YJ7BOYltPJ_TQy1NpuftFnLdrb-HqF7HZ1d7oUrbjCWO2oOPCWIceyZo24RVR2j5yYiNW8v-Ag",
    "plain": "alex@example.com",
    "verdict": "bad",
    "reason": "bad signature"
   },
   {
    "name": "header email differs",
-   "signed": "alex@example.com|1765700000|AdixrY8ibKNrngbbC46N9kzarjcw_UWNP4Untk_Iy0yT5P38SFHc48BkLaRcToZ8q3lO4vKbibNzaqI1DwU1Ag",
+   "signed": "alex@example.com|1765700000|BneHsaGH3-l_YJ7BOYltPJ_TQy1NpuftFnLdrb-HqF7HZ1d7oUrbjCWO2oOPCWIceyZo24RVR2j5yYiNW8v-Ag",
    "plain": "kid@example.com",
    "verdict": "bad",
    "reason": "signed email differs from the header"
